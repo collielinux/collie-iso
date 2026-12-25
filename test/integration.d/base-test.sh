@@ -191,6 +191,11 @@ qmp() {
 }
 
 screendump() {
+  # QEMU has no picture of its own to dump while the guest draws with OpenGL.
+  if [[ -n ${XVFB_PID:-} ]]; then
+    magick import -display "$GL_DISPLAY" -window root "$1" 2>/dev/null || true
+    return
+  fi
   qmp "\"screendump\", \"arguments\": {\"filename\": \"$1\"}" >/dev/null
 }
 
@@ -269,6 +274,7 @@ cleanup() {
   [[ -n $HTTP_PID ]] && kill "$HTTP_PID" 2>/dev/null || true
   vm_running && log "Stopping test VM"
   stop_vm
+  [[ -n ${XVFB_PID:-} ]] && kill "$XVFB_PID" 2>/dev/null || true
   rm -f "$RUN_DIR/.screen.ppm" "$RUN_DIR/.screen.png"
   open_screenshots
   rmdir "$RUN_DIR" 2>/dev/null || true
@@ -277,9 +283,36 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Niri refuses to draw without a 3D-capable GPU, so a scenario that needs the
+# desktop sets VM_GL=true. The VM then gets a virtio GPU with 3D, which QEMU
+# renders on the host's CPU into a virtual X display; the host needs no GPU.
+GL_DISPLAY=:77
+
+start_gl_display() {
+  [[ -z ${XVFB_PID:-} ]] || return 0
+  Xvfb "$GL_DISPLAY" -screen 0 1920x1200x24 +extension GLX >"$RUN_DIR/xvfb.log" 2>&1 &
+  XVFB_PID=$!
+  local waited=0
+  until [[ -S /tmp/.X11-unix/X${GL_DISPLAY#:} ]]; do
+    if ((waited >= 50)) || ! kill -0 "$XVFB_PID" 2>/dev/null; then
+      echo "Xvfb did not start: $(cat "$RUN_DIR/xvfb.log")" >&2
+      return 1
+    fi
+    sleep 0.1
+    ((waited += 1))
+  done
+}
+
 start_vm() {
   local disk="$1" serial="$2"
   shift 2
+
+  local display_args=(-device virtio-vga -display none) display_env=()
+  if [[ ${VM_GL:-false} == true ]]; then
+    start_gl_display || return 1
+    display_args=(-device virtio-vga-gl -display "sdl,gl=on")
+    display_env=(DISPLAY="$GL_DISPLAY" SDL_VIDEODRIVER=x11 LIBGL_ALWAYS_SOFTWARE=1)
+  fi
 
   # UEFI needs the OVMF firmware pair; BIOS boots QEMU's built-in SeaBIOS with
   # no pflash at all.
@@ -291,15 +324,14 @@ start_vm() {
     )
   fi
 
-  qemu-system-x86_64 \
+  env "${display_env[@]}" qemu-system-x86_64 \
     -cpu host -enable-kvm -machine q35,accel=kvm \
     -smp "$(nproc)" \
     -m "$MEMORY" \
     "${firmware_args[@]}" \
     -drive "file=$disk,format=qcow2,if=none,id=drive0${DISK_CACHE:+,cache=$DISK_CACHE}${COLLIE_DISK_DRIVE_OPTS:+,$COLLIE_DISK_DRIVE_OPTS}" \
     -device virtio-blk-pci,drive=drive0,bootindex=1 \
-    -device virtio-vga \
-    -display none \
+    "${display_args[@]}" \
     -usb -device usb-tablet \
     -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:$SSH_PORT-:22$NETDEV_EXTRA" \
     -device "virtio-net-pci,netdev=net0$NIC_EXTRA" \

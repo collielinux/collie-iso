@@ -266,10 +266,11 @@ login_ready() {
 # logged in, and where the Wayland/Niri sockets live. Printed, and kept in the artifact.
 diagnose_login() {
   {
-    echo "### ps (user,comm) ###";       ssh_guest "ps -eo user:16,comm --no-headers | sort -u"
+    echo "### ps (user,comm) ###";       ssh_guest "ps --ppid 2 -p 2 -N -o user:16,comm --no-headers | sort -u"
     echo "### loginctl ###";             ssh_guest "loginctl list-sessions; echo; loginctl list-users"
     echo "### /run/user ###";            ssh_sudo "ls -la /run/user/*/ 2>&1"
     echo "### graphical/greeter units ###"; ssh_guest "systemctl --no-legend --state=running list-units | grep -iE 'greet|display|niri|seatd|ly|sddm|gdm|uwsm|getty'"
+    echo "### greeter journal ###";      ssh_sudo "journalctl -b _UID=\$(id -u sddm) --no-pager -o cat | tail -n 60"
     echo "### sddm journal ###";         ssh_sudo "journalctl -b -u sddm --no-pager -o cat | tail -n 40"
   } 2>&1 | tee "$RUN_DIR/login-diagnostics.txt" || true
   log "Captured login diagnostics to $RUN_DIR/login-diagnostics.txt"
@@ -277,6 +278,7 @@ diagnose_login() {
 
 reach_desktop() {
   log "Booting the installed system and logging the owner in"
+  VM_GL=true
   start_vm_from_base
 
   # Every step is a tap assertion (wait_for_guest_state prints ok/not ok and

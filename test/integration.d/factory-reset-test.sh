@@ -215,6 +215,7 @@ drive_first_boot() {
       wait_for_screen "Agentic Linux" 600
     else
       echo "Neither the greeter nor the Limine menu appeared" >&2
+      ocr_screen | sed '/^[[:space:]]*$/d; s/^/    | /' >&2
       return 1
     fi
   fi
