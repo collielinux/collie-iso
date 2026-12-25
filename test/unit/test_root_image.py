@@ -414,11 +414,11 @@ class FinishRootImageTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.ctx = types.SimpleNamespace(target=Path(self.tmp.name) / "mnt")
-        self.packages = {"limine", "omarchy-keyring", "omarchy"}
+        self.packages = {"limine", "omarchy-keyring", "collie-desktop"}
         self.calls = []
         for patch in (
             mock.patch.object(phases_impl, "_root_image_required_packages",
-                              return_value=["limine", "omarchy-keyring", "omarchy"]),
+                              return_value=["limine", "omarchy-keyring", "collie-desktop"]),
             mock.patch.object(phases_impl.arch, "target_package_names", create=True,
                               side_effect=lambda target: self.packages),
             mock.patch.object(phases_impl.subprocess, "run",
@@ -432,8 +432,8 @@ class FinishRootImageTest(unittest.TestCase):
         self.assertEqual(self.calls, [["systemd-machine-id-setup", f"--root={self.ctx.target}"]])
 
     def test_missing_required_package_fails_before_anything_else(self):
-        self.packages.discard("omarchy")
-        with self.assertRaisesRegex(RuntimeError, "lacks required packages: omarchy"):
+        self.packages.discard("collie-desktop")
+        with self.assertRaisesRegex(RuntimeError, "lacks required packages: collie-desktop"):
             phases_impl._finish_root_image(self.ctx)
         self.assertEqual(self.calls, [])
 
@@ -491,7 +491,7 @@ class TargetKeyringUnitTest(unittest.TestCase):
             cmd[8],
             "pacman-key --gpgdir /mnt/etc/pacman.d/gnupg --init && "
             "pacman-key --gpgdir /mnt/etc/pacman.d/gnupg "
-            "--populate-from /mnt/usr/share/pacman/keyrings --populate archlinux omarchy",
+            "--populate-from /mnt/usr/share/pacman/keyrings --populate archlinux omarchy collie",
         )
         self.assertNotIn("arch-chroot", cmd[8])
         self.assertIs(kwargs["stderr"], phases_impl.subprocess.STDOUT)

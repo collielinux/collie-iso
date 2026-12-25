@@ -30,7 +30,7 @@ trap 'rm -rf "$work"' EXIT
 sandbox="$work/repo"
 mkdir -p "$sandbox/bin" "$sandbox/release" "$work/stubs"
 cp "$ROOT/bin/collie-iso-release" "$sandbox/bin/"
-printf 'not really an iso\n' >"$sandbox/release/collie-2099.01.01-x86_64-quattro.iso"
+printf 'not really an iso\n' >"$sandbox/release/collie-2099.01.01-x86_64-main.iso"
 
 cat >"$work/stubs/collie-iso-sign" <<'STUB'
 #!/bin/bash
@@ -95,9 +95,9 @@ pass "sha256sum -c rejects a corrupted ISO"
 # beside a stale sidecar from the previous one.
 stale="$sandbox/release/collie-8.8.8-x86.iso.sha256"
 printf 'deadbeef  collie-8.8.8-x86.iso\n' >"$stale"
-rm "$sandbox/release/collie-2099.01.01-x86_64-quattro.iso"
-printf 'not really an iso\n' >"$sandbox/release/collie-2099.01.02-x86_64-quattro.iso"
-cp "$sandbox/release/collie-2099.01.02-x86_64-quattro.iso" "$sandbox/release/collie-8.8.8-x86.iso"
+rm "$sandbox/release/collie-2099.01.01-x86_64-main.iso"
+printf 'not really an iso\n' >"$sandbox/release/collie-2099.01.02-x86_64-main.iso"
+cp "$sandbox/release/collie-2099.01.02-x86_64-main.iso" "$sandbox/release/collie-8.8.8-x86.iso"
 chmod 000 "$sandbox/release/collie-8.8.8-x86.iso"
 
 set +e

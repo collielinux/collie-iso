@@ -68,12 +68,12 @@ sealed() { # directory: what vm-seal leaves
 }
 export SITE=https://nightly.example ISO_SITE=https://iso.example ISO_COMMIT=0123456789abcdef0123456789abcdef01234567
 
-# Edge. pacman answers for omarchy and omarchy-dev with the one installed
+# Edge. pacman answers for collie-desktop and collie-desktop-dev with the one installed
 # package, so its line is there twice.
 mkdir -p "$tmp/release"
 echo "an edge iso" >"$tmp/release/collie-2026.10.09-x86_64-edge.iso"
 sealed "$tmp/sealed-edge"
-printf '%s\n' "omarchy-dev 4.0.0.r6818.gc352b62-2" "omarchy-dev 4.0.0.r6818.gc352b62-2" \
+printf '%s\n' "collie-desktop-dev 4.0.0.r6818.gc352b62-2" "collie-desktop-dev 4.0.0.r6818.gc352b62-2" \
   "/usr/lib/modules/7.2.8-5-omarchy-bore/pkgbase is owned by linux-omarchy-bore 7.2.8-5" "7.2.8-5-omarchy-bore" >"$tmp/edge-packages"
 "$layout" edge 2026.10.09.431 edge/2026.10.09.431 "$tmp/release/collie-2026.10.09-x86_64-edge.iso" \
   "$tmp/sealed-edge" "$tmp/edge-packages" "$tmp/out" >/dev/null
@@ -115,7 +115,7 @@ equal "edge: the version read from the ISO's name" "${BASH_REMATCH[0]}" "2026.10
 rm -rf "$tmp/out"
 echo "a released iso" >"$tmp/release/collie-4.0.4.iso"
 sealed "$tmp/sealed-stable"
-printf '%s\n' "omarchy 4.0.4-1" "/usr/lib/modules/7.2.5-3-omarchy/pkgbase is owned by linux-omarchy 7.2.5-3" "7.2.5-3-omarchy" >"$tmp/stable-packages"
+printf '%s\n' "collie-desktop 4.0.4-1" "/usr/lib/modules/7.2.5-3-omarchy/pkgbase is owned by linux-omarchy 7.2.5-3" "7.2.5-3-omarchy" >"$tmp/stable-packages"
 "$layout" stable 4.0.4 stable/4.0.4/431 "$tmp/release/collie-4.0.4.iso" "$tmp/sealed-stable" "$tmp/stable-packages" "$tmp/out" >/dev/null
 json=$tmp/out/stable/latest.json
 equal "stable: no ISO is published" "$(find "$tmp/out" -name '*.iso*' | wc -l)" "0"
@@ -147,7 +147,7 @@ grep -q 'collie-4.5.0-aarch64.iso' "$tmp/refused.err" || fail "a released ISO of
 # answers with the Collie package (twice, as pacman does) and the kernel.
 rm -rf "$tmp/out"
 echo "an aarch64 iso" >"$tmp/release/collie-2026.10.09-aarch64-edge.iso"
-printf '%s\n' "omarchy-dev 4.0.0.r7026.g51bfd1d-1" "omarchy-dev 4.0.0.r7026.g51bfd1d-1" "7.2.8-11-collie" >"$tmp/arm-packages"
+printf '%s\n' "collie-desktop-dev 4.0.0.r7026.g51bfd1d-1" "collie-desktop-dev 4.0.0.r7026.g51bfd1d-1" "7.2.8-11-collie" >"$tmp/arm-packages"
 "$layout" edge-aarch64 2026.10.09.431 edge-aarch64/2026.10.09.431 "$tmp/release/collie-2026.10.09-aarch64-edge.iso" \
   - "$tmp/arm-packages" "$tmp/out" >/dev/null
 json=$tmp/out/edge-aarch64/latest.json
@@ -341,13 +341,13 @@ eval "$(sed -n '/^detect_packages() {$/,/^}$/p; /^installed_system_started() {$/
 declare -F detect_packages installed_system_started >/dev/null || fail "the harness no longer has detect_packages and installed_system_started"
 
 packages_of() { ISO=$1; detect_packages; echo "$RUNTIME_PACKAGE $SETTINGS_PACKAGE"; }
-equal "an edge ISO installs the -dev packages" "$(packages_of release/collie-2026.10.09-x86_64-edge.iso)" "omarchy-dev omarchy-settings-dev"
-equal "a dev ISO installs the -dev packages" "$(packages_of release/collie-2026.10.09-x86_64-dev.iso)" "omarchy-dev omarchy-settings-dev"
-equal "a released ISO installs the release packages" "$(packages_of release/collie-4.0.4.iso)" "omarchy omarchy-settings"
-equal "a stable build installs the release packages" "$(packages_of /x/edge/collie-2026.10.09-x86_64-stable.iso)" "omarchy omarchy-settings"
-equal "an aarch64 rc ISO installs the release packages" "$(packages_of release/collie-2026.10.20-aarch64-rc.iso)" "omarchy omarchy-settings"
-equal "an aarch64 ISO with the debug key installs its channel's packages" "$(packages_of release/collie-2026.10.20-aarch64-devssh-quattro.iso)" "omarchy omarchy-settings"
-equal "an edge aarch64 ISO with the debug key installs the -dev packages" "$(packages_of release/collie-2026.10.20-aarch64-devssh-edge.iso)" "omarchy-dev omarchy-settings-dev"
+equal "an edge ISO installs the -dev packages" "$(packages_of release/collie-2026.10.09-x86_64-edge.iso)" "collie-desktop-dev collie-settings-dev"
+equal "a dev ISO installs the -dev packages" "$(packages_of release/collie-2026.10.09-x86_64-dev.iso)" "collie-desktop-dev collie-settings-dev"
+equal "a released ISO installs the release packages" "$(packages_of release/collie-4.0.4.iso)" "collie-desktop collie-settings"
+equal "a stable build installs the release packages" "$(packages_of /x/edge/collie-2026.10.09-x86_64-stable.iso)" "collie-desktop collie-settings"
+equal "an aarch64 rc ISO installs the release packages" "$(packages_of release/collie-2026.10.20-aarch64-rc.iso)" "collie-desktop collie-settings"
+equal "an aarch64 ISO with the debug key installs its channel's packages" "$(packages_of release/collie-2026.10.20-aarch64-devssh-quattro.iso)" "collie-desktop collie-settings"
+equal "an edge aarch64 ISO with the debug key installs the -dev packages" "$(packages_of release/collie-2026.10.20-aarch64-devssh-edge.iso)" "collie-desktop-dev collie-settings-dev"
 
 printf '%s\r\n' 'BdsDxe: loading Boot0002 "UEFI QEMU DVD-ROM QM00011 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x5,0xFFFF,0x0)' \
   'BdsDxe: starting Boot0002 "UEFI QEMU DVD-ROM QM00011 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x5,0xFFFF,0x0)' >"$tmp/serial"

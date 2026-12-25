@@ -397,7 +397,7 @@ wait_for_screen() {
 
 # Wait until the console shows either text, and set SCREEN_MATCHED to the one
 # it found. The wizard opens on the language picker only when the live
-# system's omarchy package carries default/i18n/locales.json; a stable ISO has
+# system's collie-desktop package carries default/i18n/locales.json; a stable ISO has
 # no such file and opens on the keyboard layout instead.
 wait_for_screen_any() {
   local first="$1" second="$2" timeout="$3" waited=0 screen slug
@@ -826,7 +826,7 @@ drive_configurator() {
   capture_console "success-installer-00-greeter"
   press ret
 
-  # The language picker is first only when the live system's omarchy package
+  # The language picker is first only when the live system's collie-desktop package
   # carries default/i18n/locales.json (quattro and edge). A stable ISO has no
   # such file, so the configurator opens on the keyboard layout instead.
   # Ctrl+C on the language picker is the only entry into deferred

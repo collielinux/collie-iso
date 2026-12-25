@@ -94,7 +94,7 @@ desktop_shot() { # file
 facts() { # file
   guest '
     link=~/.local/state/collie/current/background; target=$(readlink -f "$link" 2>/dev/null)
-    echo "omarchy=$(pacman -Qq omarchy omarchy-dev 2>/dev/null | sort -u | xargs -r pacman -Q 2>/dev/null | paste -sd, -)"
+    echo "collie-desktop=$(pacman -Qq collie-desktop collie-desktop-dev 2>/dev/null | sort -u | xargs -r pacman -Q 2>/dev/null | paste -sd, -)"
     echo "channel=$(collie-channel-current 2>/dev/null)"
     echo "kernel=$(uname -r)"
     echo "kernel_is_installed=$([[ -d /usr/lib/modules/$(uname -r)/kernel ]] && echo yes || echo no)"
@@ -180,7 +180,7 @@ done
 # A channel that offers what the machine already has, or something older, is
 # no upgrade. Say so now: the release's own updater, run with nothing to do,
 # ends at a prompt nobody is there to answer.
-case $channel in edge) package=omarchy-dev ;; *) package=omarchy ;; esac
+case $channel in edge) package=collie-desktop-dev ;; *) package=collie-desktop ;; esac
 # A server that cannot be reached, or does not answer in time, is not a channel
 # with nothing on offer: that is a failure of its own, said as one.
 if ! offered=$(guest "set -o pipefail; curl -fsSL --connect-timeout 20 --max-time 120 --retry 2 https://pkgs.omarchy.org/$channel/\$(uname -m)/omarchy.db | bsdtar -xOf - '$package-[0-9]*/desc' | sed -n '/^%VERSION%\$/{n;p;}' | head -n 1" 2>"$out/probe.log") || [[ -z $offered ]]; then
@@ -201,7 +201,7 @@ newer=1
 [[ -z $installed ]] || newer=$(guest "vercmp $(printf %q "$offered") $(printf %q "$installed")" 2>/dev/null)
 if (( ${newer:-0} <= 0 )); then
   {
-    echo "**Nothing to upgrade to.** The $channel channel offers \`$package $offered\`, and the machine has \`$(fact "$out/before.txt" omarchy)\`."
+    echo "**Nothing to upgrade to.** The $channel channel offers \`$package $offered\`, and the machine has \`$(fact "$out/before.txt" collie-desktop)\`."
     echo
     echo "The test did not run: point it at a channel that holds a newer Collie."
   } >"$out/report.md"

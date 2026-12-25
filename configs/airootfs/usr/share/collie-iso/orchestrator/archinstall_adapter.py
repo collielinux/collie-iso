@@ -465,7 +465,7 @@ def target_has_package(target: Path, name: str) -> bool:
 def target_package_names(target: Path) -> set[str]:
     """The names of the packages installed in the target, and not what they
     provide: for checking that the image carries the very packages this ISO
-    names (omarchy-dev provides collie, but a stable ISO's image must not
+    names (collie-desktop-dev provides collie, but a stable ISO's image must not
     hold it). Each local database entry is name-pkgver-pkgrel, and neither
     pkgver nor pkgrel may contain a hyphen, so the name is what is left of
     the last two."""
@@ -567,7 +567,7 @@ def setup_zram_swap(installer: Installer) -> None:
     """Installer.setup_swap without its pacman.strap('zram-generator'): the
     root image carries the package. Enables the zram unit and records that
     zram is on, as archinstall 4.4 does. Its /etc zram-generator.conf is not
-    reproduced: omarchy-settings ships the tuning as a vendor drop-in and the
+    reproduced: collie-settings ships the tuning as a vendor drop-in and the
     orchestrator removed archinstall's copy anyway."""
     if not target_has_package(installer.target, "zram-generator"):
         installer.pacman.strap("zram-generator")

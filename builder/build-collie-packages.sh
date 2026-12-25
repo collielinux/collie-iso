@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build Collie packages from mounted source (/collie-source + /omarchy-pkgs)
+# Build Collie packages from mounted source (/collie-source + /collie-pkgs)
 # and place the resulting .pkg.tar.zst files in the offline mirror.
 
 set -e
@@ -14,8 +14,8 @@ if [[ ! -d /collie-source ]]; then
   echo "ERROR: /collie-source not mounted (pass --local-source)" >&2
   exit 1
 fi
-if [[ ! -d /omarchy-pkgs ]]; then
-  echo "ERROR: /omarchy-pkgs not mounted (pass --local-source)" >&2
+if [[ ! -d /collie-pkgs ]]; then
+  echo "ERROR: /collie-pkgs not mounted (pass --local-source)" >&2
   exit 1
 fi
 
@@ -38,8 +38,8 @@ chown builder:builder "$work_dir"
 
 pacman -Sy --noconfirm
 
-: "${COLLIE_RUNTIME_PACKAGE:=omarchy-dev}"
-: "${COLLIE_SETTINGS_PACKAGE:=omarchy-settings-dev}"
+: "${COLLIE_RUNTIME_PACKAGE:=collie-desktop-dev}"
+: "${COLLIE_SETTINGS_PACKAGE:=collie-settings-dev}"
 
 # Only the packages that bake the source checkout are built here; the rest of
 # the Collie set is published on the [collie] repo and downloaded like any
@@ -61,11 +61,11 @@ for pkg in "${packages[@]}"; do
   echo "Building $pkg"
   echo "----------------------------------------"
   pkg_work="$work_dir/$pkg"
-  if [[ ! -d "/omarchy-pkgs/pkgbuilds/$pkg" ]]; then
-    echo "ERROR: package source not found: /omarchy-pkgs/pkgbuilds/$pkg" >&2
+  if [[ ! -d "/collie-pkgs/pkgbuilds/$pkg" ]]; then
+    echo "ERROR: package source not found: /collie-pkgs/pkgbuilds/$pkg" >&2
     exit 1
   fi
-  cp -a "/omarchy-pkgs/pkgbuilds/$pkg" "$pkg_work"
+  cp -a "/collie-pkgs/pkgbuilds/$pkg" "$pkg_work"
   chown -R builder:builder "$pkg_work"
 
   # makepkg runs --nodeps, so a recipe's depends and makedepends never
@@ -73,8 +73,9 @@ for pkg in "${packages[@]}"; do
   # builds need (cargo, neovim for collie-nvim's plugin bake, xkbcommon.pc
   # for smithay, and so on). Ask makepkg for both lists and install them,
   # stripping any version constraints pacman would reject on the command
-  # line. optdepends/checkdepends stay out — they're not needed to build.
-  makedeps=$(su builder -c "cd '$pkg_work' && makepkg --printsrcinfo" 2>/dev/null | sed -n 's/^[[:space:]]*\(makedepends\|depends\) = //p' | tr ' ' '\n' | sed 's/[<>=].*//' | sort -u)
+  # line, and the pair built here, which may not be published yet. optdepends/checkdepends stay out — they're not needed to build.
+  makedeps=$(su builder -c "cd '$pkg_work' && makepkg --printsrcinfo" 2>/dev/null | sed -n 's/^[[:space:]]*\(makedepends\|depends\) = //p' | tr ' ' '\n' | sed 's/[<>=].*//' |
+    grep -Fxv -f <(printf '%s\n' "${packages[@]}") | sort -u || true)
   if [[ -n $makedeps ]]; then
     # shellcheck disable=SC2086
     pacman -S --needed --noconfirm $makedeps

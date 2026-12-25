@@ -5,7 +5,7 @@
 # dry runs working outside the ISO.
 COLLIE_PATH="${COLLIE_PATH:-/usr/share/collie}"
 COLLIE_RUNTIME_PACKAGE="${COLLIE_RUNTIME_PACKAGE:-collie}"
-COLLIE_SETTINGS_PACKAGE="${COLLIE_SETTINGS_PACKAGE:-omarchy-settings}"
+COLLIE_SETTINGS_PACKAGE="${COLLIE_SETTINGS_PACKAGE:-collie-settings}"
 
 LOGO_PATH="$COLLIE_PATH/logo.txt"
 

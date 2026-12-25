@@ -39,18 +39,18 @@ fi
 # prompts that already say what to do, so every widget leaves them off.
 export GUM_CHOOSE_SHOW_HELP=false GUM_CONFIRM_SHOW_HELP=false GUM_FILTER_SHOW_HELP=false GUM_INPUT_SHOW_HELP=false
 
-# Tokyo Night palette so the live VT matches the installed look.
-set_tokyo_night_colors() {
-  echo -en "\e]P01a1b26"; echo -en "\e]P1f7768e"; echo -en "\e]P29ece6a"
-  echo -en "\e]P3e0af68"; echo -en "\e]P47aa2f7"; echo -en "\e]P5bb9af7"
-  echo -en "\e]P67dcfff"; echo -en "\e]P7a9b1d6"; echo -en "\e]P8414868"
-  echo -en "\e]P9f7768e"; echo -en "\e]PA9ece6a"; echo -en "\e]PBe0af68"
-  echo -en "\e]PC7aa2f7"; echo -en "\e]PDbb9af7"; echo -en "\e]PE7dcfff"
-  echo -en "\e]PFc0caf5"
+# Puppy palette so the live VT matches the installed look.
+set_puppy_colors() {
+  echo -en "\e]P02c2525"; echo -en "\e]P1fd6883"; echo -en "\e]P2adda78"
+  echo -en "\e]P3f9cc6c"; echo -en "\e]P4f38d70"; echo -en "\e]P5a8a9eb"
+  echo -en "\e]P685dacc"; echo -en "\e]P7c3b7b8"; echo -en "\e]P872696a"
+  echo -en "\e]P9ff8297"; echo -en "\e]PAc8e292"; echo -en "\e]PBfcd675"
+  echo -en "\e]PCf8a788"; echo -en "\e]PDbebffd"; echo -en "\e]PE9bf1e1"
+  echo -en "\e]PFe6d9db"
   echo -en "\033[0m"
   clear
 }
-set_tokyo_night_colors
+set_puppy_colors
 
 mkdir -p /var/log
 touch "$COLLIE_INSTALL_LOG_FILE"
@@ -64,7 +64,7 @@ export FORCE_COLOR=1
 if [[ ${COLLIE_INSTALL_DEBUG:-} == "1" ]]; then
   echo "=== Collie ISO debug build ==="
   [[ -f /usr/share/collie-iso/build-info ]] && cat /usr/share/collie-iso/build-info
-  pacman -Q omarchy-settings omarchy-keyring 2>/dev/null || true
+  pacman -Q collie-settings omarchy-keyring 2>/dev/null || true
   echo "================================"
 fi
 

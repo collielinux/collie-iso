@@ -76,14 +76,14 @@ def _iso_ref() -> str:
 def _default_package_targets() -> dict[str, str]:
     if _iso_ref() in {"dev", "local"}:
         return {
-            "runtime": "omarchy-dev",
-            "settings": "omarchy-settings-dev",
+            "runtime": "collie-desktop-dev",
+            "settings": "collie-settings-dev",
             "nvim": "collie-nvim",
         }
 
     return {
-        "runtime": "omarchy",
-        "settings": "omarchy-settings",
+        "runtime": "collie-desktop",
+        "settings": "collie-settings",
         "nvim": "collie-nvim",
     }
 
@@ -1245,7 +1245,7 @@ def _target_keyrings() -> list[str]:
     """The keyrings the target's pacman must trust. Arch Linux ARM signs every
     package in its repositories, archlinux-keyring included, with its own build
     keys, which only archlinuxarm-keyring carries; the aarch64 image holds it."""
-    keyrings = ["archlinux", "omarchy"]
+    keyrings = ["archlinux", "omarchy", "collie"]
     if platform.machine() == "aarch64":
         keyrings.append("archlinuxarm")
     return keyrings
@@ -1770,7 +1770,7 @@ TARGET_DEFERRED_BOOT_HOOKS = ("90-mkinitcpio-install.hook",)
 def _drop_archinstall_zram_conf(ctx: InstallContext) -> None:
     """Remove the zram-generator.conf archinstall's setup_swap writes directly.
 
-    omarchy-settings ships the tuning as a vendor drop-in at
+    collie-settings ships the tuning as a vendor drop-in at
     /usr/lib/systemd/zram-generator.conf.d/90-collie.conf, which outranks the
     main config file. setup_swap's generic /etc copy decides nothing and only
     implies /etc is where zram gets configured, so drop it — we still want the

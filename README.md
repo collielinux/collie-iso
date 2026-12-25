@@ -1,6 +1,6 @@
 # Collie ISO
 
-[![Nightly ISO Build](https://github.com/omacom/omarchy-iso/actions/workflows/nightly-build.yml/badge.svg?branch=quattro&event=schedule)](https://github.com/omacom/omarchy-iso/actions/workflows/nightly-build.yml?query=branch%3Aquattro+event%3Aschedule)
+[![Nightly ISO Build](https://github.com/collielinux/collie-iso/actions/workflows/nightly-build.yml/badge.svg?branch=main&event=schedule)](https://github.com/collielinux/collie-iso/actions/workflows/nightly-build.yml?query=branch%3Amain+event%3Aschedule)
 
 The Collie ISO is the only supported way to install Collie. It ships the Collie Configurator, writes a pre-built Arch Linux + Collie root image (a zstd-compressed btrfs partition image) onto the target with `zstdcat | dd`, gives it a fresh filesystem id and grows it to the partition, installs the per-machine packages (audio firmware, and a kernel the image lacks) from the bundled mirror, runs target system setup in the chroot, creates the user, and runs `collie-provision-user` for that user.
 
@@ -67,7 +67,7 @@ On nightly.omarchy.org, a published file is never replaced. Only `latest.json` c
 
 `.github/workflows/nightly-build.yml` runs every night for two channels:
 
-- `edge`: builds the ISO from the edge channel: the edge packages and mirrors, and the edge builds of Collie (`omarchy-dev`).
+- `edge`: builds the ISO from the edge channel: the edge packages and mirrors, and the edge builds of Collie (`collie-desktop-dev`).
 - `stable`: uses the latest release. The latest release of collielinux/collie determines the version. The ISO comes from iso.omarchy.org and is used only if its signature matches the release key. A scheduled run skips a release that is already published. A manual run builds it again.
 
 Each ISO goes through the same install test that runs for pull requests: an unattended install, then a boot of the installed system. `test/vm-image/vm-seal` then turns the installed disk into a VM image, and `test/vm-image/vm-verify` boots that image and checks it. Nothing is published unless every check passes.
@@ -226,12 +226,12 @@ To add a string, put it in `en.json` and print it with `t <key> [args]`, where `
 
 ## Creating the ISO
 
-Run `./bin/collie-iso-make`; output goes into `./release`. By default the ISO uses the Collie packages and tracks the `quattro` branch, from the stable mirror. Pass `--edge` to use `omarchy-dev` and `omarchy-settings-dev` from the edge mirror.
+Run `./bin/collie-iso-make`; output goes into `./release`. By default the ISO uses the Collie packages and tracks the `main` branch, from the stable mirror. Pass `--edge` to use `collie-desktop-dev` and `collie-settings-dev` from the edge mirror.
 
 For local development, build the ISO from sibling checkouts:
 
 ```bash
-./bin/collie-iso-make --local-source ../omarchy-installer ../omarchy-pkgs
+./bin/collie-iso-make --local-source ../collie ../collie-pkgs
 ```
 
 Despite the local folder name, the first argument is the Collie source checkout (runtime commands, configs, setup scripts, themes, shell, migrations). The installer itself lives in this ISO repo.
@@ -241,7 +241,7 @@ Use `--dev` or `--rc` to build against those package channels. Both `--dev` and 
 ### aarch64
 
 ```bash
-./bin/collie-iso-make --arch aarch64 --edge --local-source ../omarchy-installer ../omarchy-pkgs
+./bin/collie-iso-make --arch aarch64 --edge --local-source ../collie ../collie-pkgs
 ```
 
 One aarch64 image serves every board that installs from a USB stick. Apple Silicon Macs are not among them, since they are installed from macOS. The build chooses nothing. The installer asks the machine which platform it is on, with the runtime's own `collie-hw-platform`, and installs that platform's packages from the offline mirror, which carries them for every platform.

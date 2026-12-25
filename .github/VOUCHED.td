@@ -11,7 +11,7 @@
 #   github:username
 #   -github:username reason for denouncement
 #
-# Keep entries sorted alphabetically. Started from omarchy-pkgs' list.
+# Keep entries sorted alphabetically. Started from collie-pkgs' list.
 github:bjarneo
 github:DanWahlin
 github:dhh

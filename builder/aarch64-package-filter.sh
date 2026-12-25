@@ -33,7 +33,7 @@ filter_aarch64_packages() {
         printf '%s\n' ex-vi-compat
         ;;
       obs-studio|yay-debug)
-        # omarchy-pkgs has aarch64 recipes, but edge does not publish them yet.
+        # collie-pkgs has aarch64 recipes, but edge does not publish them yet.
         echo "aarch64: excluding $package, not yet published for aarch64" >&2
         ;;
       amd-ucode|intel-ucode|syslinux|broadcom-wl|broadcom-wl-dkms|memtest86+|memtest86+-efi|edk2-shell|\

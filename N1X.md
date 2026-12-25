@@ -13,7 +13,7 @@ Both install the same Collie. Only the dev image opens remote access, so do not 
 
 ## What is different from stock Collie
 
-- **Kernel:** `linux-omarchy`, the `linux-omarchy` kernel with NVIDIA's N1x platform support and Collie's N1x patches (see `pkgbuilds/linux-omarchy` in omarchy-pkgs).
+- **Kernel:** `linux-omarchy`, the `linux-omarchy` kernel with NVIDIA's N1x platform support and Collie's N1x patches (see `pkgbuilds/linux-omarchy` in collie-pkgs).
 - **GPU:** the NVIDIA open driver from Collie's aarch64 repository, loaded early so the disk passphrase prompt and the desktop are drawn by the GPU. On the Dell's pre-release firmware (0.x) the driver stays unloaded and the desktop renders in software.
 - **Console:** every boot entry carries `console=tty0 acpi=nospcr`. Without it the firmware's serial console takes over and the screen stays black, the disk passphrase prompt included.
 - **Boot splash:** Plymouth, as on every Collie machine, with the panel lit for the passphrase prompt.
@@ -85,15 +85,15 @@ sudo ufw delete allow ssh
 
 ## Building the images
 
-Builds run natively on an aarch64 host with Docker, from sibling checkouts of collie, omarchy-pkgs and this repository. The kernel and the N1x packages come from the edge aarch64 repository.
+Builds run natively on an aarch64 host with Docker, from sibling checkouts of collie, collie-pkgs and this repository. The kernel and the N1x packages come from the edge aarch64 repository.
 
 ```bash
 # Normal image
-bin/collie-iso-make --arch aarch64 --local-source ../omarchy-installer ../omarchy-pkgs
+bin/collie-iso-make --arch aarch64 --local-source ../collie ../collie-pkgs
 
 # Dev image: adds key-only SSH for your public key and verbose installer output
 bin/collie-iso-make --arch aarch64 --dev-ssh ~/.ssh/id_ed25519.pub --debug \
-  --local-source ../omarchy-installer ../omarchy-pkgs
+  --local-source ../collie ../collie-pkgs
 ```
 
 To build on packages the repository doesn't have yet, such as a kernel under test, put them in a directory with a `SHA256SUMS` covering them and add `--package-dir <dir>`. They take precedence over the repositories.

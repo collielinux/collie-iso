@@ -100,6 +100,6 @@ check "the rebuild leaves the boot menu's entries as they were" sh -c '[ -n "$1"
 check "the rebuild changed what Limine boots by default" sh -c '[ -n "$2" ] && [ "$1" != "$2" ]' - "$before" "$after"
 check "Limine's default entry loads what the rebuild made, as hashed" loadable <<<"$after"
 loadable <<<"$after" || unloadable "$after"
-echo "omarchy $(pacman -Q omarchy 2>/dev/null | cut -d' ' -f2), kernel $(uname -r), $(systemd-analyze | head -1)"
+echo "collie-desktop $(pacman -Q collie-desktop 2>/dev/null | cut -d' ' -f2), kernel $(uname -r), $(systemd-analyze | head -1)"
 exit $fail
 GUEST

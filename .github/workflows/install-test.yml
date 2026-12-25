@@ -38,7 +38,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Our Namespace runners are for people we trust, by the rule omarchy-pkgs
+  # Our Namespace runners are for people we trust, by the rule collie-pkgs
   # builds by: a collaborator with write access, or someone in
   # .github/VOUCHED.td (read from the default branch, so a pull request cannot
   # vouch for itself). Whether the pull request comes from a fork does not

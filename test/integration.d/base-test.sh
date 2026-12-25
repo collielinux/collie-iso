@@ -890,11 +890,11 @@ detect_packages() {
   local name
   name=$(basename "$ISO")
   name=${name/-devssh/}
-  RUNTIME_PACKAGE=omarchy-dev
-  SETTINGS_PACKAGE=omarchy-settings-dev
+  RUNTIME_PACKAGE=collie-desktop-dev
+  SETTINGS_PACKAGE=collie-settings-dev
   if [[ $name != *edge* && $name != *dev* && $name != *local* && $name != *pr* ]]; then
-    RUNTIME_PACKAGE=omarchy
-    SETTINGS_PACKAGE=omarchy-settings
+    RUNTIME_PACKAGE=collie-desktop
+    SETTINGS_PACKAGE=collie-settings
   fi
 }
 

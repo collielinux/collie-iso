@@ -2,7 +2,7 @@
 
 set -e
 
-COLLIE_ISO_REF="${COLLIE_ISO_REF:-quattro}"
+COLLIE_ISO_REF="${COLLIE_ISO_REF:-main}"
 COLLIE_MIRROR="${COLLIE_MIRROR:-stable}"
 COLLIE_ARCH="${COLLIE_ARCH:-x86_64}"
 COLLIE_KERNEL="${COLLIE_KERNEL:-linux-omarchy}"
@@ -45,18 +45,18 @@ case "$COLLIE_ARCH" in
 esac
 
 # Edge, dev, and local-source ISOs install the dev packages explicitly. Those
-# package recipes track the quattro branch. This avoids relying on pacman's
+# package recipes track the main branch. This avoids relying on pacman's
 # provides=collie resolution and shows the real package names being tested in
-# the offline mirror and target install. Every other ref, the default quattro
+# the offline mirror and target install. Every other ref, the default main
 # build included, installs the published collie packages.
 case "$COLLIE_ISO_REF" in
   edge|dev|local)
-    : "${COLLIE_RUNTIME_PACKAGE:=omarchy-dev}"
-    : "${COLLIE_SETTINGS_PACKAGE:=omarchy-settings-dev}"
+    : "${COLLIE_RUNTIME_PACKAGE:=collie-desktop-dev}"
+    : "${COLLIE_SETTINGS_PACKAGE:=collie-settings-dev}"
     ;;
   *)
-    : "${COLLIE_RUNTIME_PACKAGE:=omarchy}"
-    : "${COLLIE_SETTINGS_PACKAGE:=omarchy-settings}"
+    : "${COLLIE_RUNTIME_PACKAGE:=collie-desktop}"
+    : "${COLLIE_SETTINGS_PACKAGE:=collie-settings}"
     ;;
 esac
 : "${COLLIE_NVIM_PACKAGE:=collie-nvim}"
@@ -182,10 +182,10 @@ pacman-key --lsign-key 9F3E21B3409AD8BE7F052F40880D5BEFD2163444
 pacman --config "$online_pacman_conf" --noconfirm -Sy omarchy-keyring
 pacman-key --populate omarchy
 
-# Put OPR first in the container too so makepkg resolves the same overrides
-# as the online installer configuration.
+# Put [collie] and OPR first in the container too so makepkg resolves the same
+# overrides as the online installer configuration.
 if ! grep -q '^\[omarchy\]' /etc/pacman.conf; then
-  opr_section=$(awk '/^\[omarchy\]/,/^$/' "$online_pacman_conf")
+  opr_section=$(awk '/^\[(collie|omarchy)\]/ { on = 1 } on { print } /^$/ { on = 0 }' "$online_pacman_conf")
   awk -v opr="$opr_section" '/^\[core\]/ { print opr; print "" } { print }' \
     /etc/pacman.conf >/tmp/pacman-opr-first.conf
   install -m 644 /tmp/pacman-opr-first.conf /etc/pacman.conf
@@ -330,10 +330,10 @@ if [[ ${COLLIE_INSTALL_DEBUG:-} == "1" ]]; then
       git -c safe.directory=/collie-source -C /collie-source rev-parse HEAD 2>/dev/null | sed 's/^/collie_commit=/' || true
       git -c safe.directory=/collie-source -C /collie-source status --short 2>/dev/null | sed 's/^/collie_status=/' || true
     fi
-    if [[ -d /omarchy-pkgs ]]; then
-      echo "collie_pkgs_source=/omarchy-pkgs"
-      git -c safe.directory=/omarchy-pkgs -C /omarchy-pkgs rev-parse HEAD 2>/dev/null | sed 's/^/collie_pkgs_commit=/' || true
-      git -c safe.directory=/omarchy-pkgs -C /omarchy-pkgs status --short 2>/dev/null | sed 's/^/collie_pkgs_status=/' || true
+    if [[ -d /collie-pkgs ]]; then
+      echo "collie_pkgs_source=/collie-pkgs"
+      git -c safe.directory=/collie-pkgs -C /collie-pkgs rev-parse HEAD 2>/dev/null | sed 's/^/collie_pkgs_commit=/' || true
+      git -c safe.directory=/collie-pkgs -C /collie-pkgs status --short 2>/dev/null | sed 's/^/collie_pkgs_status=/' || true
     fi
   } > "$build_cache_dir/airootfs/usr/share/collie-iso/build-info"
 fi
@@ -341,7 +341,7 @@ fi
 # When --local-source is in effect, build collie* from the mounted source
 # trees and drop them in the offline mirror. Otherwise pacman -Syw below
 # downloads the published versions from the collie network mirror.
-if [[ -d /collie-source && -d /omarchy-pkgs ]]; then
+if [[ -d /collie-source && -d /collie-pkgs ]]; then
   bash /builder/build-collie-packages.sh "$offline_mirror_dir"
   LOCAL_COLLIE_BUILD=1
   # A rebuild of the same revision produces the same filename with different
@@ -370,7 +370,7 @@ if [[ -d /collie-source && -d /omarchy-pkgs ]]; then
 fi
 
 # Packages installed into the live ISO environment itself (NOT the target system).
-# The selected omarchy-settings package is needed here so its post_install hook
+# The selected collie-settings package is needed here so its post_install hook
 # drops Collie's plymouthd.conf into /etc/plymouth before mkarchiso builds the
 # live initramfs.
 if [[ $COLLIE_ARCH == aarch64 ]]; then
@@ -401,7 +401,7 @@ sed -i -E '/^(linux|broadcom-wl)$/d' "$live_packages_file"
 # Build the offline mirror: everything pacstrap might want during the target
 # install. With --local-source, the collie* packages we just built are
 # already in the mirror and we filter them out below. Without it, pacman -Syw
-# pulls the published omarchy* from the network mirror like any other package.
+# pulls the published collie-desktop and collie-settings from the network mirror like any other package.
 if [[ -d /collie-source ]]; then
   base_pkg_lists=(/collie-source/install/collie-base.packages /collie-source/install/collie-other.packages)
   setup_form=/collie-source/install/provisioning/setup-form.sh
@@ -681,9 +681,9 @@ if [[ $COLLIE_ARCH == aarch64 ]]; then
 fi
 
 # Leaving the local builds out of the download also leaves out what they
-# depend on, so a dependency no package list names (omarchy-dev's
+# depend on, so a dependency no package list names (collie-desktop-dev's
 # collie-themes-intros) would be missing from the mirror. Name each one,
-# except what the local builds provide themselves (omarchy-settings-dev's
+# except what the local builds provide themselves (collie-settings-dev's
 # collie-security-functions): asked for by name, pacman would fetch the
 # published provider on top of the local build.
 if [[ -n ${LOCAL_COLLIE_BUILD:-} ]]; then

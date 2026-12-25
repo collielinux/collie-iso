@@ -35,7 +35,7 @@ desc acer-aspire-14-ai-firmware-20261102-2 acer-aspire-14-ai-firmware qcom-firmw
 desc asus-zenbook-a14-firmware-20261102-3 asus-zenbook-a14-firmware \
   qcom-firmware-x1e80100-asustek-zenbook-a14 qcom-firmware-x1p42100-asustek-zenbook-a14
 desc linux-omarchy-7.3-19 linux-omarchy linux=7.3 WIREGUARD-MODULE
-desc omarchy-settings-3.2-1 omarchy-settings
+desc collie-settings-3.2-1 collie-settings
 (cd "$fixture/db" && bsdtar -czf "$fixture/omarchy.db" -- *)
 
 mkdir -p "$fixture/other/hello-1-1"

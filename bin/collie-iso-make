@@ -194,7 +194,7 @@ BUILD_ROOT=$(realpath "${BASH_SOURCE[0]%/*}/..")
 BUILD_RELEASE_PATH="$BUILD_ROOT/release"
 mkdir -p "$BUILD_RELEASE_PATH"
 
-COLLIE_ISO_REF="${COLLIE_ISO_REF:-quattro}"
+COLLIE_ISO_REF="${COLLIE_ISO_REF:-main}"
 COLLIE_MIRROR="${COLLIE_MIRROR:-stable}"
 
 DOCKER_ARGS=(
@@ -207,8 +207,8 @@ DOCKER_ARGS=(
   -e "COLLIE_KERNEL=$COLLIE_KERNEL"
   -e "COLLIE_N1X_DEV_SSH=${N1X_DEV_SSH_KEY:+1}"
   # Optional overrides of the Collie package pair build-iso.sh installs, e.g.
-  # the release recipes (collie, omarchy-settings) built from --local-source
-  # instead of the -dev ones that track quattro.
+  # the release recipes (collie-desktop, collie-settings) built from --local-source
+  # instead of the -dev ones that track main.
   -e "COLLIE_RUNTIME_PACKAGE=${COLLIE_RUNTIME_PACKAGE:-}"
   -e "COLLIE_SETTINGS_PACKAGE=${COLLIE_SETTINGS_PACKAGE:-}"
   -e "HOST_UID=$(id -u)"
@@ -223,7 +223,7 @@ DOCKER_ARGS=(
 if [[ -n $LOCAL_COLLIE_PATH ]]; then
   DOCKER_ARGS+=(
     -v "$LOCAL_COLLIE_PATH:/collie-source:ro"
-    -v "$LOCAL_PKGS_PATH:/omarchy-pkgs:ro"
+    -v "$LOCAL_PKGS_PATH:/collie-pkgs:ro"
   )
 fi
 
