@@ -26,7 +26,7 @@ newer() { [ "$(root stat -c %Y "$1")" -ge "$booted" ]; } # written by this boot
 check "the system reaches running or degraded" \
   sh -c 's=$(timeout 120 systemctl is-system-running --wait); [ "$s" = running ] || [ "$s" = degraded ]'
 check "no unit failed" sh -c '[ -z "$(systemctl --failed --no-legend)" ]'
-check "a desktop session is logged in" sh -c 'for i in $(seq 1 60); do pgrep -x Hyprland && exit 0; sleep 0.5; done; exit 1'
+check "a desktop session is logged in" sh -c 'for i in $(seq 1 60); do pgrep -x niri && exit 0; sleep 0.5; done; exit 1'
 check "the machine ID is the one this boot was given" [ "$(cat /etc/machine-id)" = "$WANT_ID" ]
 check "the journal holds this machine only" [ "$(root ls /var/log/journal | tr '\n' ' ')" = "$WANT_ID " ]
 check "SSH refuses passwords" sh -c "printf '%s\n' '$PW' | sudo -S -p '' sshd -T | grep -qix 'passwordauthentication no'"

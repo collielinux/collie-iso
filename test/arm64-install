@@ -175,7 +175,7 @@ check() { # description, then a command run in the guest that must succeed
   check "the system reaches running or degraded" \
     's=$(timeout 180 systemctl is-system-running --wait); [ "$s" = running ] || [ "$s" = degraded ]'
   check "no unit failed" '[ -z "$(systemctl --failed --no-legend)" ]'
-  check "the desktop is up: Hyprland is running" 'for i in $(seq 1 60); do pgrep -x Hyprland && exit 0; sleep 1; done; exit 1'
+  check "the desktop is up: Niri is running" 'for i in $(seq 1 60); do pgrep -x niri && exit 0; sleep 1; done; exit 1'
   check "it runs the kernel it was told to install" \
     "pacman -Qo /usr/lib/modules/\$(uname -r) | grep -q ' ${KERNEL:-linux-omarchy} '"
   check "the user can use sudo" "echo $GUEST_PASSWORD | sudo -S -p '' true"

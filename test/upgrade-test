@@ -99,14 +99,14 @@ facts() { # file
     echo "kernel=$(uname -r)"
     echo "kernel_is_installed=$([[ -d /usr/lib/modules/$(uname -r)/kernel ]] && echo yes || echo no)"
     echo "systemd=$(systemctl --version | sed -n "1s/^systemd \([0-9.]*\).*/\1/p")"
-    echo "hyprland=$(pacman -Q hyprland 2>/dev/null | cut -d" " -f2)"
+    echo "niri=$(pacman -Q niri 2>/dev/null | cut -d" " -f2)"
     echo "system_state=$(systemctl is-system-running 2>/dev/null)"
     # A manager that cannot be asked is not a manager with nothing failed.
     units=$(systemctl --failed --no-legend --plain 2>/dev/null) && units=$(awk "{print \$1}" <<<"$units" | paste -sd, -) || units="could not ask systemd"
     user_units=$(systemctl --user --failed --no-legend --plain 2>/dev/null) && user_units=$(awk "{print \$1}" <<<"$user_units" | paste -sd, -) || user_units="could not ask the user manager"
     echo "failed_units=$units"
     echo "failed_user_units=$user_units"
-    echo "hyprland_running=$(pgrep -c -x Hyprland)"
+    echo "niri_running=$(pgrep -c -x niri)"
     echo "migrations_run=$(find ~/.local/state/collie/migrations -maxdepth 1 -name "*.sh" | wc -l)"
     echo "migrations_skipped=$(find ~/.local/state/collie/migrations/skipped -name "*.sh" 2>/dev/null | wc -l)"
     echo "wallpaper=${target##*/}"
@@ -272,7 +272,7 @@ check "systemd reports the system running (got: $(a system_state))" test "$(a sy
 failed="$(a failed_units) $(a failed_user_units)"
 failed=$(xargs <<<"$failed")
 check "No failed units (${failed:-none})" test -z "$failed"
-check "The desktop is up (Hyprland processes: $(a hyprland_running))" test "$(a hyprland_running)" = 1
+check "The desktop is up (Niri processes: $(a niri_running))" test "$(a niri_running)" = 1
 check "The shell drew its theme (Quickshell processes: $(a shell_running); loaded: $(a shell_loaded); undefined bindings: $(b shell_undefined_bindings) → $(a shell_undefined_bindings))" \
   test -n "$(a shell_running)" -a "$(a shell_running)" != 0 -a "$(a shell_loaded)" = 1 -a "$(a shell_undefined_bindings)" = 0
 # The same picture, whatever format and place it is kept in now: an update may
@@ -294,7 +294,7 @@ row() { printf '| %s | %s | %s |\n' "$1" "$(b "$2")" "$(a "$2")"; }
   row "Channel" channel
   row "Kernel running" kernel
   row "systemd" systemd
-  row "Hyprland" hyprland
+  row "Niri" niri
   row "Migrations run" migrations_run
   row "Wallpaper" wallpaper
   echo
