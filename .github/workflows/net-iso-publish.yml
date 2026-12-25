@@ -33,10 +33,12 @@ jobs:
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
+        # The tag goes on the default branch: this token may not tag a commit
+        # that changes workflow files.
         run: |
           (cd release && sha256sum *.iso net/*)
           gh release create "net-$RUN" --repo "$GITHUB_REPOSITORY" \
-            --target "$(gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT" --jq .sha)" --prerelease \
+            --prerelease \
             --title "Collie net install $(date +%F)" \
-            --notes "Download only the ISO. It fetches the other files while it installs, over a network cable or a phone connected by USB." \
+            --notes "Download only the ISO. It fetches the other files while it installs, over a network cable or a phone connected by USB. Built from $COMMIT." \
             release/*.iso release/net/*
