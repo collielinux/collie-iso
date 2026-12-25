@@ -14,7 +14,6 @@
 # Keep entries sorted alphabetically. Started from collie-pkgs' list.
 github:bjarneo
 github:DanWahlin
-github:dhh
 github:f-trycua
 github:HANCORE-linux
 github:kwilczynski
