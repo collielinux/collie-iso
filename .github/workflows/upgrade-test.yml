@@ -38,7 +38,7 @@ env:
 jobs:
   upgrade:
     name: Install, upgrade, reboot
-    runs-on: namespace-profile-collie-amd64
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     outputs:
       from: ${{ steps.release.outputs.version }}

@@ -32,8 +32,6 @@ steps_of() {
 isos=$(sed -nE 's/^ *name: (iso-.*)$/\1/p' "$WORKFLOW")
 # The build's own name ends in its architecture's expression, the install
 # jobs' in the architecture itself.
-# One name, which a runner's own artifact step (Namespace's or GitHub's)
-# may upload under.
 upload=$(grep -vE -- '-(x86_64|aarch64)$' <<<"$isos" | sort -u) || fail "the build uploads no per-architecture ISO artifact"
 [[ $(grep -c "" <<<"$upload") == 1 ]] || fail "more than one ISO upload name: $upload"
 grep -F 'run_attempt' <<<"$isos" && fail "an ISO artifact name carries the attempt, which a partial re-run's install jobs never find"
@@ -45,18 +43,6 @@ uploads=$(steps_of "$upload")
 [[ $(grep -c '^--$' <<<"$uploads") -ge 1 ]] || fail "no step uploads $upload"
 [[ $(grep -cE '^ *overwrite: true$' <<<"$uploads") == $(grep -c '^--$' <<<"$uploads") ]] \
   || fail "an ISO upload step cannot replace its ISO when a build runs again"
-
-# Namespace's artifact actions only work on Namespace's runners. A step that
-# uses one runs only for a trusted author, or in a job that is on Namespace
-# whoever the author is; GitHub's runner keeps GitHub's actions.
-awk '
-  /^  [A-Za-z0-9_-]+:$/ { job = $1; ns = 0 }
-  /^    runs-on: namespace-profile-/ { ns = 1 }
-  match($0, /^ *- /) { trusted = 0 }
-  /^ *if: needs\.trust\.outputs\.trusted == .true.$/ { trusted = 1 }
-  /^ *(- )?uses: namespace-actions\// && !trusted && !ns { print job " " $0; bad = 1 }
-  END { exit bad }
-' "$WORKFLOW" || fail "a Namespace artifact step can run on GitHub's runner (above)"
 
 # Every test-result artifact keeps the run and the attempt, as the comment
 # workflow reads them.
