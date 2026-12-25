@@ -349,7 +349,7 @@ if [[ -d /collie-source && -d /collie-pkgs ]]; then
   # --keep-pkg-cache builds) before the mirror, and a stale copy from an
   # earlier build fails the checksum against the mirror's fresh db.
   for local_package_name in \
-    "$COLLIE_RUNTIME_PACKAGE" "$COLLIE_SETTINGS_PACKAGE"; do
+    "$COLLIE_RUNTIME_PACKAGE" "$COLLIE_SETTINGS_PACKAGE" "$COLLIE_KEYRING_PACKAGE"; do
     rm -f /var/cache/pacman/pkg/"$local_package_name"-*.pkg.tar.zst{,.sig}
   done
 
@@ -688,7 +688,7 @@ fi
 # published provider on top of the local build.
 if [[ -n ${LOCAL_COLLIE_BUILD:-} ]]; then
   local_pkginfo=$(
-    for pkg in "$COLLIE_RUNTIME_PACKAGE" "$COLLIE_SETTINGS_PACKAGE"; do
+    for pkg in "$COLLIE_RUNTIME_PACKAGE" "$COLLIE_SETTINGS_PACKAGE" "$COLLIE_KEYRING_PACKAGE"; do
       for archive in "$offline_mirror_dir/$pkg"-[0-9]*.pkg.tar.*; do
         [[ $archive == *.sig ]] || bsdtar -xOf "$archive" .PKGINFO
       done
@@ -712,7 +712,8 @@ if [[ -n ${LOCAL_COLLIE_BUILD:-} ]]; then
     printf '%s\n' "${all_packages[@]}" |
       grep -Fxv \
         -e "$COLLIE_RUNTIME_PACKAGE" \
-        -e "$COLLIE_SETTINGS_PACKAGE" || true
+        -e "$COLLIE_SETTINGS_PACKAGE" \
+        -e "$COLLIE_KEYRING_PACKAGE" || true
   )
   # They are in the image, so never shipped; and the online db the closure is
   # resolved against does not know the local builds.
@@ -720,7 +721,8 @@ if [[ -n ${LOCAL_COLLIE_BUILD:-} ]]; then
     printf '%s\n' "${target_packages[@]}" |
       grep -Fxv \
         -e "$COLLIE_RUNTIME_PACKAGE" \
-        -e "$COLLIE_SETTINGS_PACKAGE" || true
+        -e "$COLLIE_SETTINGS_PACKAGE" \
+        -e "$COLLIE_KEYRING_PACKAGE" || true
   )
 fi
 

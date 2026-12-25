@@ -40,11 +40,14 @@ pacman -Sy --noconfirm
 
 : "${COLLIE_RUNTIME_PACKAGE:=collie-desktop-dev}"
 : "${COLLIE_SETTINGS_PACKAGE:=collie-settings-dev}"
+: "${COLLIE_KEYRING_PACKAGE:=collie-keyring}"
 
-# Only the packages that bake the source checkout are built here; the rest of
+# Only the packages that bake the source checkout are built here, and the
+# keyring, whose recipe must be the one the install is tested with; the rest of
 # the Collie set is published on the [collie] repo and downloaded like any
 # other package.
 packages=(
+  "$COLLIE_KEYRING_PACKAGE"
   "$COLLIE_SETTINGS_PACKAGE"
   "$COLLIE_RUNTIME_PACKAGE"
 )
