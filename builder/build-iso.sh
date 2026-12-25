@@ -130,7 +130,7 @@ if [[ $COLLIE_ARCH == aarch64 ]]; then
   # and run the repository's pinned submodule copy, patched for arm64-efi GRUB.
   pacman --noconfirm -Syu \
     arch-install-scripts dosfstools e2fsprogs erofs-utils libarchive libisoburn \
-    mtools squashfs-tools git sudo base-devel jq grub imagemagick neovim nodejs npm tree-sitter-cli btrfs-progs
+    mtools squashfs-tools cryptsetup git sudo base-devel jq grub imagemagick neovim nodejs npm tree-sitter-cli btrfs-progs
   mkarchiso_command=/tmp/mkarchiso-aarch64
   cp /archiso/archiso/mkarchiso "$mkarchiso_command"
   patch --batch --forward --fuzz=0 "$mkarchiso_command" </builder/archiso-v87-aarch64-grub.patch
@@ -149,7 +149,7 @@ else
   # so this container can be months behind the mirror it installs from. A plain
   # -Sy install is then a partial upgrade — new packages linked against a glibc
   # the container doesn't have yet.
-  pacman --noconfirm -Syu archiso git sudo base-devel jq grub imagemagick neovim nodejs npm tree-sitter-cli btrfs-progs
+  pacman --noconfirm -Syu archiso cryptsetup git sudo base-devel jq grub imagemagick neovim nodejs npm tree-sitter-cli btrfs-progs
   mkarchiso_command=mkarchiso
 fi
 
@@ -1138,6 +1138,46 @@ for platform_list in "$build_cache_dir"/airootfs/usr/share/collie-iso/collie-bas
     >"$build_cache_dir/airootfs/usr/share/collie-iso/expected-packages.$platform"
   echo "Target install on $platform resolves to $expected_packages packages."
 done
+
+# A net-install ISO (--net) leaves the root image and the shipped mirror out.
+# They go into one squashfs, written to /out/net in parts for the caller to put
+# at $COLLIE_NET_URL, and the live system mounts it from there
+# (collie-net-source). The ISO carries the root hash of its dm-verity tree, so
+# it only ever installs the files built with it.
+net_source="$build_cache_dir/airootfs/usr/share/collie-iso/net-source.json"
+rm -f "$net_source"
+if [[ -n ${COLLIE_NET_URL:-} ]]; then
+  net_dir=/out/net
+  net_stage="$build_cache_dir/net"
+  net_payload="$net_dir/collie-net"
+  rm -rf "$net_dir" "$net_stage"
+  mkdir -p "$net_dir" "$net_stage/mirror"
+  mv "$root_image" "$net_stage/"
+  # An empty file for the downloaded one to be mounted over.
+  : >"$root_image"
+  (cd "$offline_mirror_dir" && { mirror_files; echo offline.db; } | xargs -d '\n' cp -Lt "$net_stage/mirror")
+  # Nothing on the medium is left for the boot-time hashers to check.
+  rm -f "$root_image.sha256" "$mirror_sums"
+
+  # The contents are compressed already.
+  mksquashfs "$net_stage" "$net_payload" -noD -noF -b 1M -all-root -no-xattrs -no-progress -quiet
+  rm -rf "$net_stage"
+  net_data_bytes=$(stat -c %s "$net_payload")
+  (( net_data_bytes % 4096 == 0 )) || { echo "ERROR: $net_payload is not a whole number of blocks" >&2; exit 1; }
+  net_root_hash=$(veritysetup format "$net_payload" "$net_payload" --data-block-size=4096 --hash-block-size=4096 \
+    --data-blocks=$((net_data_bytes / 4096)) --hash-offset="$net_data_bytes" | awk '/^Root hash:/ { print $3 }')
+  [[ $net_root_hash =~ ^[0-9a-f]{64}$ ]] || { echo "ERROR: veritysetup gave no root hash" >&2; exit 1; }
+
+  # GitHub takes release files of less than 2 GiB.
+  split --bytes=1900M --numeric-suffixes "$net_payload" "$net_payload."
+  rm "$net_payload"
+  for part in "$net_payload".*; do
+    jq -n --arg name "${part##*/}" --argjson size "$(stat -c %s "$part")" '{$name, $size}'
+  done | jq -s --arg url "$COLLIE_NET_URL" --arg root_hash "$net_root_hash" --argjson hash_offset "$net_data_bytes" \
+    '{$url, $root_hash, $hash_offset, parts: .}' >"$net_source"
+  echo "Net install source:"
+  cat "$net_source"
+fi
 
 # Live ISO uses the same offline pacman.conf.
 cp "$build_cache_dir/pacman-offline.conf" "$build_cache_dir/airootfs/etc/pacman.conf"

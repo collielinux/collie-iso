@@ -138,6 +138,18 @@ if /usr/local/bin/collie-cidata-load; then
   echo "Autoinstall configuration found on cidata drive; skipping the configurator."
   export COLLIE_UI_INTERACTIVE=no
 else
+  # A net-install ISO downloads what it installs. Say so before the questions,
+  # not after them.
+  if [[ -f /usr/share/collie-iso/net-source.json ]]; then
+    echo "Connecting to the internet..."
+    until net_error=$(/usr/local/bin/collie-net-source connect 2>&1); do
+      clear
+      printf '\n%s\n\n%s\n' "$net_error" \
+        "This installer has no Wi-Fi. Plug in a network cable, or a phone that shares its connection over USB."
+      read -rsn1 -p "Press any key to try again." </dev/tty
+      printf '\n\nConnecting to the internet...\n'
+    done
+  fi
   ./configurator
 fi
 

@@ -1,0 +1,139 @@
+name: Net ISO
+
+# Builds the small x86_64 ISO that downloads the system while it installs
+# (collie-iso-make --net), and installs it from a server in the test. Run by
+# hand, it then publishes the ISO and the files it downloads as a release: the
+# ISO looks for them there, so one from a pull request's artifacts can't install.
+
+on:
+  workflow_dispatch:
+  # Only a pull request that changes what makes this ISO different.
+  pull_request:
+    paths:
+      - .github/workflows/net-iso.yml
+      - builder/build-iso.sh
+      - configs/airootfs/usr/local/bin/collie-net-source
+
+permissions:
+  contents: read
+
+concurrency:
+  group: net-iso-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TAG: net-${{ github.run_id }}
+
+jobs:
+  build:
+    name: "x86_64: build the net ISO"
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Fetch Collie's source and recipes
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          fetch() { # repository, directory
+            local url=https://github.com/collielinux/$1 ref=()
+            if [[ -n $BRANCH ]] && git ls-remote --exit-code "$url" "refs/heads/$BRANCH" >/dev/null; then
+              ref=(--branch "$BRANCH")
+            fi
+            git clone --quiet --depth 1 "${ref[@]}" -- "$url" "$2"
+            echo "$1: $(git -C "$2" log -1 --format='%h %s') ${ref[1]:-(default branch)}"
+          }
+          fetch collie collie-source
+          fetch collie-pkgs collie-pkgs
+
+      - name: Build the ISO
+        run: |
+          ./bin/collie-iso-make --net "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG" --edge --local-source collie-source collie-pkgs --no-boot-offer
+          ls -lh release release/net
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: collie-net-x86_64-files
+          overwrite: true
+          path: |
+            release/*.iso
+            release/net
+          compression-level: 0
+          retention-days: 3
+
+  install:
+    name: "x86_64: install the net ISO"
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: collie-net-x86_64-files
+          path: release
+
+      - name: Install unattended, then boot it
+        run: |
+          sudo chmod 0666 /dev/kvm
+          docker run --rm --device /dev/kvm -v "$PWD:/w" -w /w \
+            -e COLLIE_INTEGRATION_NET_FILES=/w/release/net \
+            -e COLLIE_INTEGRATION_DISK_CACHE=none -e COLLIE_INTEGRATION_DISCARD_DISKS=1 \
+            ghcr.io/archlinux/archlinux:latest bash -euo pipefail -c '
+              # pacman 7 fails every sync on a kernel without Landlock, which
+              # these runners have; builder/build-iso.sh does the same.
+              if ! grep -qw landlock /sys/kernel/security/lsm 2>/dev/null; then
+                printf "#!/bin/sh\nexec /usr/bin/pacman --disable-sandbox \"\$@\"\n" >/usr/local/bin/pacman
+                chmod 0755 /usr/local/bin/pacman
+              fi
+              # The tools come from our own Arch mirror first, the public ones
+              # after it. A mirror that drops one file must not fail the test:
+              # try again.
+              sed -i "1i Server = https://mirror.omarchy.org/\$repo/os/\$arch" /etc/pacman.d/mirrorlist
+              for attempt in 1 2 3; do
+                pacman -Syu --noconfirm --needed qemu-system-x86 qemu-hw-display-virtio-gpu qemu-hw-display-virtio-vga qemu-img edk2-ovmf seabios socat \
+                  qemu-hw-display-virtio-gpu-gl qemu-hw-display-virtio-vga-gl qemu-ui-opengl qemu-ui-sdl mesa xorg-server-xvfb \
+                  imagemagick tesseract tesseract-data-eng mtools dosfstools e2fsprogs parted libisoburn acpica cpio zstd file jq openssh openssl python curl >/dev/null && break
+                [ "$attempt" -lt 3 ] || { echo "::error::the test container could not install its tools"; exit 1; }
+                echo "pacman failed, attempt $attempt of 3; trying again in 15 s"; sleep 15
+              done
+              # test/integration installs its tools through Collie'"'"'s helper; they are installed above.
+              printf "#!/bin/sh\nexit 0\n" >/usr/local/bin/collie-pkg-add
+              chmod 0755 /usr/local/bin/collie-pkg-add
+              qemu-system-x86_64 --version | head -1
+              ./test/integration release/*.iso boot --no-preview --memory 8192 --timeout 1800
+            '
+
+  publish:
+    name: "x86_64: publish the net ISO"
+    needs: install
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: collie-net-x86_64-files
+          path: release
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Collie net install $(date +%F)" \
+            --notes "Download only the ISO. It fetches the other files while it installs, over a network cable or a phone connected by USB." \
+            release/*.iso release/net/*

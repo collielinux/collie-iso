@@ -47,6 +47,7 @@ file_permissions=(
   ["/usr/local/bin/collie-cidata-load"]="0:0:755"
   ["/usr/local/bin/collie-wait-root-image-verify"]="0:0:755"
   ["/usr/local/bin/collie-image-write"]="0:0:755"
+  ["/usr/local/bin/collie-net-source"]="0:0:755"
   ["/usr/local/bin/collie-iso-cleanup-disk"]="0:0:755"
   ["/usr/local/bin/collie-release-install-target"]="0:0:755"
   ["/usr/local/bin/collie-install-dashboard"]="0:0:755"

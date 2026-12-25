@@ -71,6 +71,12 @@ find /usr/share/locale -mindepth 1 -maxdepth 1 ! -name 'en*' ! -name locale.alia
 mirror=/var/cache/collie/mirror/offline
 shipped_list=/usr/share/collie-iso/offline-mirror.shipped
 
+# A net-install ISO downloads the mirror; collie-net-source mounts it here.
+if [[ -f /usr/share/collie-iso/net-source.json ]]; then
+  find "$mirror" -mindepth 1 -delete
+  exit 0
+fi
+
 [[ -f $shipped_list && -d $mirror ]] || exit 0
 
 declare -A shipped=()

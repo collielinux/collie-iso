@@ -95,6 +95,12 @@ if [[ -n $src ]]; then
   echo "boot medium: $src on /dev/$disk, scheduler: $sched"
 fi
 
+# A net-install ISO carries neither file set. Attaching them is the check here:
+# dm-verity then verifies every block as it is read, so there is nothing to hash.
+if [[ -f ${COLLIE_NET_SOURCE:-/usr/share/collie-iso/net-source.json} ]]; then
+  exec collie-net-source connect
+fi
+
 if [[ ! -f $IMAGE ]]; then
   # The archiso hook unmounts the boot medium after copying the airootfs to RAM
   # (copytoram). The boot entries pin copytoram=n, so this only happens when

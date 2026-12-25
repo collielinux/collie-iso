@@ -633,6 +633,7 @@ ssh_live_root() {
 # finds no datasource and leaves cloud-init off for the boot; the DMI serial
 # ds=nocloud tells it NoCloud is there, and NoCloud then finds the drive.
 # Nothing in the ISO or the install reads the serial.
+NET_SOURCE_PORT=8099
 LIVE_CIDATA_SMBIOS=(-smbios "type=1,serial=ds=nocloud")
 wait_for_live_root_ssh() {
   local timeout="$1" started=$SECONDS
@@ -1077,6 +1078,15 @@ check_first_boot_update_units() {
 install_phase() {
   log "Installing $(basename "$ISO") unattended via cidata (headless)"
 
+  # A net-install ISO: serve the files it downloads (collie-iso-make's
+  # release/net) and have the live system ask here for them.
+  local net_source_args=() net_source_pid=""
+  if [[ -n ${COLLIE_INTEGRATION_NET_FILES:-} ]]; then
+    python3 "$ROOT/test/net-serve.py" "$COLLIE_INTEGRATION_NET_FILES" "$NET_SOURCE_PORT" &
+    net_source_pid=$!
+    net_source_args=(-smbios "type=11,value=io.systemd.credential:collie.net-source=http://10.0.2.2:$NET_SOURCE_PORT")
+  fi
+
   [[ -f $SSH_KEY ]] || ssh-keygen -t ed25519 -N "" -q -C "collie-integration" -f "$SSH_KEY"
   detect_packages
   build_cidata
@@ -1099,9 +1109,11 @@ install_phase() {
     -drive "file=$ISO,media=cdrom,if=none,format=raw,id=cdrom0${COLLIE_ISO_THROTTLE_BPS:+,throttling.bps-read=$COLLIE_ISO_THROTTLE_BPS}" \
     -device ide-cd,drive=cdrom0,bootindex=2 \
     -drive "file=$CIDATA_IMG,format=raw,if=none,id=cidata" \
-    -device usb-storage,drive=cidata
+    -device usb-storage,drive=cidata \
+    "${net_source_args[@]}"
 
   wait_for_unattended_install install "$RUN_DIR/install-serial.log" || return 1
+  [[ -z $net_source_pid ]] || kill "$net_source_pid" 2>/dev/null || true
 
   # Keep the installer's own clock, its log and the first boot's numbers next
   # to the base image while the system is reachable, so CI can report them

@@ -1,0 +1,267 @@
+#!/usr/bin/python3
+"""Attach the root image and package mirror a net-install ISO leaves out.
+
+build-iso.sh (COLLIE_NET_URL) puts both in one squashfs, which is served over
+HTTPS in parts. This presents the parts as a read-only block device whose reads
+become HTTP range requests, so the installer finds its files where a full ISO
+has them and only what it reads is downloaded. dm-verity checks every block
+against the root hash the ISO carries, whatever the server sends.
+
+  collie-net-source connect   attach and mount it; does nothing the second time
+  collie-net-source serve     the block device itself, run by connect
+"""
+
+import concurrent.futures
+import fcntl
+import http.client
+import json
+import os
+import platform
+import socket
+import struct
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+from collections import OrderedDict
+from pathlib import Path
+
+SOURCE = Path("/usr/share/collie-iso/net-source.json")
+# Lets the VM test point an ISO at its own server.
+URL_CREDENTIAL = Path("/run/credentials/@system/collie.net-source")
+DEVICE = "/dev/nbd8"
+MAPPER = "collie-net"
+MOUNT = Path("/run/collie-net")
+MIRROR = Path("/var/cache/collie/mirror/offline")
+ROOT_IMAGE = "collie-root.img.zst"
+IMAGE_DIR = Path("/run/archiso/bootmnt/arch") / platform.machine()
+
+CHUNK = 4 << 20
+CACHED_CHUNKS = 32
+READAHEAD = 4
+CONNECTIONS = 6
+# How long a dropped connection may take to come back before a read fails.
+RETRY_SECONDS = 300
+
+NBD_REQUEST = struct.Struct(">IHHQQI")
+NBD_REPLY = struct.Struct(">IIQ")
+NBD_REQUEST_MAGIC = 0x25609513
+NBD_REPLY_MAGIC = 0x67446698
+NBD_CMD_READ, NBD_CMD_DISC = 0, 2
+NBD_SET_SOCK, NBD_SET_BLKSIZE, NBD_DO_IT = 0xAB00, 0xAB01, 0xAB03
+NBD_CLEAR_SOCK, NBD_SET_SIZE_BLOCKS, NBD_SET_TIMEOUT, NBD_SET_FLAGS = 0xAB04, 0xAB07, 0xAB09, 0xAB0A
+NBD_FLAG_HAS_FLAGS, NBD_FLAG_READ_ONLY = 1, 2
+EIO = 5
+
+
+class Remote:
+    """Byte ranges of the parts, read as one file."""
+
+    def __init__(self, url, parts, retry_seconds=RETRY_SECONDS, log=lambda message: None):
+        self.parts = []
+        start = 0
+        for part in parts:
+            self.parts.append((start, part["size"], f"{url.rstrip('/')}/{part['name']}"))
+            start += part["size"]
+        self.size = start
+        self.retry_seconds = retry_seconds
+        self.log = log
+        self.resolved = {}
+        self.local = threading.local()
+        self.lock = threading.Lock()
+        self.chunks = OrderedDict()
+        self.pool = concurrent.futures.ThreadPoolExecutor(CONNECTIONS)
+
+    def _get(self, url, first, last):
+        """One range request, following redirects. A release download redirects
+        to an address that expires, so it is kept only until it stops working."""
+        address = self.resolved.get(url, url)
+        for _ in range(5):
+            split = urllib.parse.urlsplit(address)
+            connections = self.local.__dict__.setdefault("connections", {})
+            key = (split.scheme, split.netloc)
+            connection = connections.pop(key, None)
+            if connection is None:
+                kind = http.client.HTTPSConnection if split.scheme == "https" else http.client.HTTPConnection
+                connection = kind(split.netloc, timeout=30)
+            path = split.path + (f"?{split.query}" if split.query else "")
+            try:
+                connection.request("GET", path, headers={"Range": f"bytes={first}-{last}"})
+                response = connection.getresponse()
+                if response.status in (301, 302, 303, 307, 308):
+                    response.read()
+                    connections[key] = connection
+                    address = urllib.parse.urljoin(address, response.headers["Location"])
+                    continue
+                # Anything but the range asked for could be the whole 2 GB part.
+                if response.status != 206:
+                    raise OSError(f"HTTP {response.status} from {split.netloc}")
+                data = response.read()
+            except BaseException:
+                connection.close()
+                raise
+            if len(data) != last - first + 1:
+                connection.close()
+                raise OSError(f"short read from {split.netloc}")
+            connections[key] = connection
+            self.resolved[url] = address
+            return data
+        raise OSError(f"too many redirects for {url}")
+
+    def _fetch(self, offset, length):
+        data = bytearray()
+        for start, size, url in self.parts:
+            first = max(offset, start)
+            last = min(offset + length, start + size) - 1
+            if first > last:
+                continue
+            deadline = time.monotonic() + self.retry_seconds
+            delay = 0.5
+            while True:
+                try:
+                    data += self._get(url, first - start, last - start)
+                    break
+                except (OSError, http.client.HTTPException) as error:
+                    self.resolved.pop(url, None)
+                    if time.monotonic() + delay > deadline:
+                        raise OSError(f"{url}: {error}") from error
+                    self.log(f"retrying after: {error}")
+                    time.sleep(delay)
+                    delay = min(delay * 2, 15)
+        return bytes(data)
+
+    def _chunk(self, index):
+        with self.lock:
+            future = self.chunks.get(index)
+            if future is None or (future.done() and future.exception()):
+                offset = index * CHUNK
+                future = self.pool.submit(self._fetch, offset, min(CHUNK, self.size - offset))
+                self.chunks[index] = future
+            self.chunks.move_to_end(index)
+            while len(self.chunks) > CACHED_CHUNKS:
+                self.chunks.popitem(last=False)
+            return future
+
+    def read(self, offset, length):
+        first, last = offset // CHUNK, (offset + length - 1) // CHUNK
+        futures = [self._chunk(index) for index in range(first, last + 1)]
+        with self.lock:
+            sequential = first - 1 in self.chunks
+        if sequential:
+            for index in range(last + 1, min(last + 1 + READAHEAD, (self.size + CHUNK - 1) // CHUNK)):
+                self._chunk(index)
+        data = b"".join(future.result() for future in futures)
+        skip = offset - first * CHUNK
+        return data[skip:skip + length]
+
+
+def receive(sock, length):
+    data = bytearray()
+    while len(data) < length:
+        piece = sock.recv(length - len(data))
+        if not piece:
+            return None
+        data += piece
+    return bytes(data)
+
+
+def answer_requests(sock, remote):
+    """The server half of the NBD protocol, for reads."""
+    send_lock = threading.Lock()
+
+    def answer(handle, command, offset, length):
+        error, data = 0, b""
+        try:
+            if command == NBD_CMD_READ:
+                data = remote.read(offset, length)
+            else:
+                error = EIO
+        except Exception as failure:
+            print(f"read of {length} bytes at {offset} failed: {failure}", file=sys.stderr, flush=True)
+            error = EIO
+        with send_lock:
+            sock.sendall(NBD_REPLY.pack(NBD_REPLY_MAGIC, error, handle) + (b"" if error else data))
+
+    # Not the pool the chunks are fetched in: these wait for it.
+    with concurrent.futures.ThreadPoolExecutor(16) as pool:
+        while request := receive(sock, NBD_REQUEST.size):
+            magic, _, command, handle, offset, length = NBD_REQUEST.unpack(request)
+            if magic != NBD_REQUEST_MAGIC or command == NBD_CMD_DISC:
+                return
+            pool.submit(answer, handle, command, offset, length)
+
+
+def load_source():
+    source = json.loads(SOURCE.read_text())
+    if URL_CREDENTIAL.is_file():
+        source["url"] = URL_CREDENTIAL.read_text().strip()
+    return source
+
+
+def serve():
+    source = load_source()
+    remote = Remote(source["url"], source["parts"], log=lambda message: print(message, flush=True))
+    kernel, server = socket.socketpair()
+    device = os.open(DEVICE, os.O_RDWR)
+    fcntl.ioctl(device, NBD_CLEAR_SOCK)
+    fcntl.ioctl(device, NBD_SET_BLKSIZE, 4096)
+    fcntl.ioctl(device, NBD_SET_SIZE_BLOCKS, remote.size // 4096)
+    fcntl.ioctl(device, NBD_SET_FLAGS, NBD_FLAG_HAS_FLAGS | NBD_FLAG_READ_ONLY)
+    # Longer than a read retries for, so the reason is ours and not a timeout.
+    fcntl.ioctl(device, NBD_SET_TIMEOUT, RETRY_SECONDS + 120)
+    fcntl.ioctl(device, NBD_SET_SOCK, kernel.fileno())
+    threading.Thread(target=answer_requests, args=(server, remote), daemon=True).start()
+    # Returns when the device is disconnected.
+    fcntl.ioctl(device, NBD_DO_IT)
+
+
+def run(*command):
+    result = subprocess.run(command, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise OSError(f"{command[0]}: {result.stderr.strip() or result.returncode}")
+
+
+def connect():
+    if MOUNT.is_mount():
+        return
+    source = load_source()
+    host = urllib.parse.urlsplit(source["url"]).netloc
+    print(f"install files: {source['url']}")
+    try:
+        # A cable may still be negotiating when the installer gets here.
+        Remote(source["url"], source["parts"], retry_seconds=60)._fetch(0, 4096)
+    except OSError as error:
+        sys.exit(f"cannot download Collie: connect a network cable and try again\n{host} did not answer: {error}")
+
+    try:
+        run("modprobe", "-a", "nbd", "dm_verity", "squashfs", "overlay")
+        run("systemd-run", "--quiet", "--unit=collie-net-source", sys.executable, "-I", __file__, "serve")
+        size = Path("/sys/block") / Path(DEVICE).name / "size"
+        for _ in range(100):
+            if int(size.read_text()) > 0:
+                break
+            time.sleep(0.1)
+        run("veritysetup", "open", DEVICE, MAPPER, DEVICE, source["root_hash"],
+            f"--hash-offset={source['hash_offset']}")
+        MOUNT.mkdir(exist_ok=True)
+        run("mount", "-t", "squashfs", "-o", "ro", f"/dev/mapper/{MAPPER}", str(MOUNT))
+        # Over the empty file the ISO has in its place.
+        run("mount", "--bind", str(MOUNT / ROOT_IMAGE), str(IMAGE_DIR / ROOT_IMAGE))
+        # pacman uses the mirror as its package cache too, so it must look writable.
+        for name in ("upper", "work"):
+            Path(f"/run/collie-net-mirror/{name}").mkdir(parents=True, exist_ok=True)
+        run("mount", "-t", "overlay", "overlay", "-o",
+            f"lowerdir={MOUNT}/mirror,upperdir=/run/collie-net-mirror/upper,workdir=/run/collie-net-mirror/work",
+            str(MIRROR))
+    except (OSError, ValueError) as error:
+        sys.exit(f"cannot open the downloaded install files\n{error}")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["connect"]:
+        connect()
+    elif sys.argv[1:] == ["serve"]:
+        serve()
+    else:
+        sys.exit("Usage: collie-net-source connect|serve")

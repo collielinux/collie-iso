@@ -238,6 +238,8 @@ Despite the local folder name, the first argument is the Collie source checkout 
 
 Pass `--vm` for a smaller ISO to try Collie in a virtual machine. It carries no hardware drivers or firmware, so don't install it on a real computer.
 
+Pass `--net <url>` for a small ISO that downloads the system while it installs. The build writes the files it downloads to `release/net`; put them at that URL, which must support range requests, before you use the ISO. It needs a network cable, or a phone that shares its connection over USB: the installer has no Wi-Fi. The ISO checks everything it downloads and installs only the files built with it.
+
 Use `--dev` or `--rc` to build against those package channels. Both `--dev` and `--edge` select the dev packages from the edge mirror.
 
 ### aarch64
