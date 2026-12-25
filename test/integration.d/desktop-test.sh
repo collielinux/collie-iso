@@ -304,7 +304,22 @@ reach_desktop() {
 
 # ---------------------------------------------------------------------- main
 
+# Niri drops a config it can't parse and still starts, and the session outlives
+# a shell that won't load: both leave a blank screen that has logged in.
+desktop_loaded_phase() {
+  local config_ok=0
+
+  ssh_session "niri validate" || config_ok=1
+  check "Niri accepts the installed config" test "$config_ok" -eq 0
+
+  if ! wait_for_guest_state "the bar is on screen" 90 guest_layer_present collie-bar; then
+    capture_console "failure-desktop-bar"
+    ssh_sudo "journalctl -b -t collie-shell --no-pager -o cat | tail -n 40" || true
+  fi
+}
+
 if reach_desktop; then
+  desktop_loaded_phase
   shortcut_smoke_phase
   browser_launch_phase
 fi
