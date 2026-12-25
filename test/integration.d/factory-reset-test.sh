@@ -232,21 +232,21 @@ drive_first_boot() {
     text=$(ocr_screen)
     step=""
 
-    if grep -qi "look right" <<<"$text"; then
+    if grep -qi "$(ocr_pattern "look right")" <<<"$text"; then
       capture_console "success-firstboot-03-review"
       press ret
       break
-    elif grep -qi "keyboard layout" <<<"$text"; then
+    elif grep -qi "$(ocr_pattern "keyboard layout")" <<<"$text"; then
       step="keyboard"; [[ -v answered[$step] ]] || { capture_console "success-firstboot-01-keyboard"; press ret; TYPE_LAYOUT=us; }
-    elif grep -qi "Username" <<<"$text"; then
+    elif grep -qi "$(ocr_pattern "Username")" <<<"$text"; then
       step="username"; [[ -v answered[$step] ]] || { type_text "$GUEST_USER"; press ret; }
-    elif grep -qi "Conf *irm" <<<"$text"; then
+    elif grep -qi "$(ocr_pattern "Conf *irm")" <<<"$text"; then
       step="confirm"; [[ -v answered[$step] ]] || { type_text "$GUEST_PASSWORD"; press ret; }
-    elif grep -qi "Password" <<<"$text"; then
+    elif grep -qi "$(ocr_pattern "Password")" <<<"$text"; then
       step="password"; [[ -v answered[$step] ]] || { type_text "$GUEST_PASSWORD"; press ret; }
-    elif grep -qi "Hostname" <<<"$text"; then
+    elif grep -qi "$(ocr_pattern "Hostname")" <<<"$text"; then
       step="hostname"; [[ -v answered[$step] ]] || { type_text "$GUEST_HOSTNAME"; capture_console "success-firstboot-02-form"; press ret; }
-    elif grep -qi "Timezone" <<<"$text"; then
+    elif grep -qi "$(ocr_pattern "Timezone")" <<<"$text"; then
       step="timezone"; [[ -v answered[$step] ]] || press ret
     fi
     [[ -n $step ]] && answered[$step]=1
@@ -258,6 +258,7 @@ drive_first_boot() {
     if ((waited >= 600)); then
       capture_console "failure-firstboot-form-timeout"
       echo "Timed out driving the first-boot form" >&2
+      sed '/^[[:space:]]*$/d; s/^/    | /' <<<"$text" >&2
       return 1
     fi
     sleep 3

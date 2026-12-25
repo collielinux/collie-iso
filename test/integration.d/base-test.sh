@@ -384,13 +384,18 @@ ocr_screen_once() {
   tesseract "$prepped" - --psm 6 2>/dev/null || true
 }
 
+# OCR reads the console font's w as a u and its o as an a ("Passuord",
+# "laok right").
+ocr_pattern() {
+  local pattern=${1//[wW]/[wu]}
+
+  printf '%s' "${pattern//[oO]/[oa]}"
+}
+
 wait_for_screen() {
   local text="$1" timeout="$2" waited=0 slug pattern
 
-  # OCR reads the console font's w as a u and its o as an a ("Passuord",
-  # "laok right").
-  pattern=${text//[wW]/[wu]}
-  pattern=${pattern//[oO]/[oa]}
+  pattern=$(ocr_pattern "$text")
   until ocr_screen | grep -qi "$pattern"; do
     if ! vm_running; then
       echo "VM exited while waiting for screen: $text" >&2
