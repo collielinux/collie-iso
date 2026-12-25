@@ -334,7 +334,8 @@ grep -Fq 'hw_platform=/tmp/collie-pkglists/usr/bin/collie-hw-platform' "$ROOT/bu
 # Arch Linux ARM's packages come from the upstream mirror, which Collie
 # consumes rather than forks: for the offline mirror, for the build
 # container, and for the installed system.
-servers=$(cat "$ROOT"/configs/pacman-online-aarch64-*.conf | grep -E '^Server' | grep -v 'file:///packages' | sort -u)
+# Collie's own packages come from Collie's repository.
+servers=$(cat "$ROOT"/configs/pacman-online-aarch64-*.conf | grep -E '^Server' | grep -v -e 'file:///packages' -e 'tsuchi\.axolotl-alkaid\.ts\.net/collie/' | sort -u)
 grep -vq 'omarchy\.org/' <<<"$servers" && fail "an aarch64 build downloads from outside the distro mirrors: $(grep -v 'omarchy\.org/' <<<"$servers")"
 grep -Fq 'Server = https://arm-mirror.omarchy.org/$arch/$repo' <<<"$servers" || fail "aarch64 builds do not use the Arch Linux ARM mirror"
 grep -Fq '>/etc/pacman.d/mirrorlist' "$ROOT/builder/build-iso.sh" || fail "the build container keeps the mirror its image came with"
