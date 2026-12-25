@@ -367,6 +367,7 @@ wait_for_screen() {
       slug=${slug//[^a-z0-9-]/}
       capture_console "failure-waiting-for-$slug"
       echo "Timed out after ${timeout}s waiting for screen: $text" >&2
+      ocr_screen | sed '/^[[:space:]]*$/d; s/^/    | /' >&2
       return 1
     fi
 
@@ -904,6 +905,26 @@ installed_system_started() {
   grep -aq 'starting Boot.*"Limine"' "$1" 2>/dev/null
 }
 
+# Save what the live system knows about a failed install, and print the screen
+# and the end of the log: the run's artifacts are not always at hand.
+save_install_failure() {
+  echo "--- screen" >&2
+  ocr_screen | sed '/^[[:space:]]*$/d' >&2
+  # The unattended path does not authorize root SSH on the live ISO, so
+  # without this the log copies below come back empty. The installer has
+  # exited to a shell on tty1; tty3 is free for the console login.
+  ssh_live_root true 2>/dev/null || bootstrap_live_root_ssh 2>/dev/null || true
+  ssh_live_root "cat /var/log/collie-install.log" >"$RUN_DIR/collie-install.log" 2>/dev/null || true
+  ssh_live_root "cat /run/collie-install/state.json" >"$RUN_DIR/state.json" 2>/dev/null || true
+  # What the kernel saw: an I/O error in the installer is only explainable
+  # with the block and filesystem messages behind it.
+  ssh_live_root "dmesg" >"$RUN_DIR/dmesg.txt" 2>/dev/null || true
+  ssh_live_root "journalctl -b --no-pager -o short-precise | tail -n 400" >"$RUN_DIR/journal-tail.txt" 2>/dev/null || true
+  ssh_live_root "lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS; df -h /mnt /mnt/boot 2>/dev/null; btrfs device stats /mnt 2>/dev/null" >"$RUN_DIR/target-state.txt" 2>/dev/null || true
+  echo "--- end of collie-install.log" >&2
+  tail -n 40 "$RUN_DIR/collie-install.log" >&2 || true
+}
+
 # Wait out an unattended cidata install to its reboot into the installed
 # system: SSH answering as the guest user is the success signal (cidata's
 # authorized_keys enables sshd there, and the live environment has no such
@@ -931,6 +952,7 @@ wait_for_unattended_install() {
     if ((waited >= INSTALL_TIMEOUT)); then
       capture_console "failure-$prefix-timeout"
       echo "Timed out after ${INSTALL_TIMEOUT}s waiting for install" >&2
+      save_install_failure
       return 1
     fi
 
@@ -952,17 +974,7 @@ wait_for_unattended_install() {
 
     if grep -qi "installation stopped" <<<"$text"; then
       capture_console "failure-$prefix-stopped"
-      # The unattended path does not authorize root SSH on the live ISO, so
-      # without this the log copies below come back empty. The installer has
-      # exited to a shell on tty1; tty3 is free for the console login.
-      ssh_live_root true 2>/dev/null || bootstrap_live_root_ssh 2>/dev/null || true
-      ssh_live_root "cat /var/log/collie-install.log" >"$RUN_DIR/collie-install.log" 2>/dev/null || true
-      ssh_live_root "cat /run/collie-install/state.json" >"$RUN_DIR/state.json" 2>/dev/null || true
-      # What the kernel saw: an I/O error in the installer is only explainable
-      # with the block and filesystem messages behind it.
-      ssh_live_root "dmesg" >"$RUN_DIR/dmesg.txt" 2>/dev/null || true
-      ssh_live_root "journalctl -b --no-pager -o short-precise | tail -n 400" >"$RUN_DIR/journal-tail.txt" 2>/dev/null || true
-      ssh_live_root "lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS; df -h /mnt /mnt/boot 2>/dev/null; btrfs device stats /mnt 2>/dev/null" >"$RUN_DIR/target-state.txt" 2>/dev/null || true
+      save_install_failure
       echo "Install failed — artifacts saved to $RUN_DIR" >&2
       return 1
     fi

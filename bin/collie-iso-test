@@ -385,6 +385,7 @@ wait_for_screen() {
       slug=${slug//[^a-z0-9-]/}
       capture_console "failure-installer-waiting-for-$slug"
       echo "Timed out after ${timeout}s waiting for screen: $text" >&2
+      ocr_screen | sed '/^[[:space:]]*$/d; s/^/    | /' >&2
       return 1
     fi
 

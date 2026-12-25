@@ -92,6 +92,7 @@ take wait_for_unattended_install answer_luks_prompt
 ENCRYPT=true
 INSTALL_TIMEOUT=600
 ssh_guest() { false; }
+save_install_failure() { :; }
 ocr_screen() { echo "COLLIE"; } # the logo and nothing else, for ever
 
 echo 0 >"$work/slept"
