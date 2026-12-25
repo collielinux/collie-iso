@@ -236,6 +236,8 @@ For local development, build the ISO from sibling checkouts:
 
 Despite the local folder name, the first argument is the Collie source checkout (runtime commands, configs, setup scripts, themes, shell, migrations). The installer itself lives in this ISO repo.
 
+Pass `--vm` for a smaller ISO to try Collie in a virtual machine. It carries no hardware drivers or firmware, so don't install it on a real computer.
+
 Use `--dev` or `--rc` to build against those package channels. Both `--dev` and `--edge` select the dev packages from the edge mirror.
 
 ### aarch64

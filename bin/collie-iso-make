@@ -55,6 +55,11 @@ while [[ $# -gt 0 ]]; do
     NO_BOOT_OFFER=1
     shift
     ;;
+  --vm)
+    # A small image for virtual machines only: no hardware drivers or firmware.
+    COLLIE_ISO_VM=1
+    shift
+    ;;
   --debug)
     COLLIE_INSTALL_DEBUG=1
     shift
@@ -92,7 +97,7 @@ while [[ $# -gt 0 ]]; do
     ;;
   *)
     echo "Unknown option: $1"
-    echo "Usage: $0 [--no-cache] [--keep-pkg-cache] [--no-boot-offer] [--debug] [--edge] [--dev|--rc] [--local-source <collie-checkout> <pkgs-checkout>]"
+    echo "Usage: $0 [--no-cache] [--keep-pkg-cache] [--no-boot-offer] [--vm] [--debug] [--edge] [--dev|--rc] [--local-source <collie-checkout> <pkgs-checkout>]"
     echo "       $0 --arch aarch64 [--edge|--rc] [--package-dir DIR] [--dev-ssh <pubkey>] [--local-source <collie-checkout> <pkgs-checkout>] [...]"
     exit 1
     ;;
@@ -205,6 +210,7 @@ DOCKER_ARGS=(
   -e "COLLIE_INSTALL_DEBUG=${COLLIE_INSTALL_DEBUG:-}"
   -e "COLLIE_ARCH=$COLLIE_ARCH"
   -e "COLLIE_KERNEL=$COLLIE_KERNEL"
+  -e "COLLIE_ISO_VM=${COLLIE_ISO_VM:-}"
   -e "COLLIE_N1X_DEV_SSH=${N1X_DEV_SSH_KEY:+1}"
   # Optional overrides of the Collie package pair build-iso.sh installs, e.g.
   # the release recipes (collie-desktop, collie-settings) built from --local-source
@@ -270,9 +276,9 @@ fi
 
 latest_iso=$(\ls -t "$BUILD_RELEASE_PATH"/*.iso | head -n1)
 if [[ $COLLIE_ARCH == aarch64 ]]; then
-  iso_ref="${latest_iso%.*}${N1X_DEV_SSH_KEY:+-devssh}-$COLLIE_ISO_REF.iso"
+  iso_ref="${latest_iso%.*}${N1X_DEV_SSH_KEY:+-devssh}-$COLLIE_ISO_REF${COLLIE_ISO_VM:+-vm}.iso"
 else
-  iso_ref="${latest_iso%.*}-$COLLIE_ISO_REF.iso"
+  iso_ref="${latest_iso%.*}-$COLLIE_ISO_REF${COLLIE_ISO_VM:+-vm}.iso"
 fi
 mv -f "$latest_iso" "$iso_ref"
 

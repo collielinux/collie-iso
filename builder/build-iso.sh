@@ -505,6 +505,8 @@ if [[ $COLLIE_ARCH == aarch64 ]]; then
 fi
 
 mkdir -p "$build_cache_dir/airootfs/usr/share/collie-iso"
+# customize_airootfs.sh reads this to leave out the live system's firmware.
+[[ -z ${COLLIE_ISO_VM:-} ]] || : >"$build_cache_dir/airootfs/usr/share/collie-iso/vm-only"
 cp "${base_pkg_lists[0]}" "$build_cache_dir/airootfs/usr/share/collie-iso/collie-base.packages"
 cp "${base_pkg_lists[1]}" "$build_cache_dir/airootfs/usr/share/collie-iso/collie-other.packages"
 shipped_lists=(collie-base.packages collie-other.packages)
@@ -947,7 +949,7 @@ rm -f "$build_cache_dir/airootfs/var/cache/collie/rootfs/collie-root.btrfs"*
 
 image_localdb=/tmp/collie-root-image-localdb
 echo "[timing] root image start $(date +%s)"
-COLLIE_IMAGE_LOCALDB_COPY="$image_localdb" COLLIE_IMAGE_SYNC_DBS=/tmp/offlinedb/sync \
+COLLIE_IMAGE_LOCALDB_COPY="$image_localdb" COLLIE_IMAGE_VM="${COLLIE_ISO_VM:-}" COLLIE_IMAGE_SYNC_DBS=/tmp/offlinedb/sync \
   COLLIE_RENAMED_PACKAGES="$renamed_list" COLLIE_UNRESOLVED_PACKAGES="$unresolved_list" \
   bash /builder/build-root-image.sh "$image_pacman_conf" "$root_image" "${image_packages[@]}"
 echo "[timing] root image end $(date +%s)"
@@ -995,6 +997,13 @@ image_package_index() {
     awk '/^%NAME%$/ { getline n } /^%VERSION%$/ { getline v; print n "\t" v }' "$desc"
   done
 }
+#
+# A virtual machine has none of the hardware collie-other.packages and the
+# platform lists serve, so a --vm image ships only what archinstall may add.
+if [[ -n ${COLLIE_ISO_VM:-} ]]; then
+  mapfile -t target_packages < <(grep -hv '^#\|^$' "$archinstall_packages_file")
+  [[ $COLLIE_ARCH != aarch64 ]] || target_packages+=(archlinuxarm-keyring)
+fi
 #
 # And of what the image lacks, only what an install can reach: the dependency
 # closure of the names it can ask for. The rest is the live system's own

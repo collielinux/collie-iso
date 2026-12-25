@@ -29,6 +29,9 @@
 #   COLLIE_IMAGE_SYNC_DBS      The build's online sync directory, whose indexes
 #                               the image ships (ship-sync-databases.sh).
 #
+#   COLLIE_IMAGE_VM            Set for an image that only virtual machines
+#                               install: it holds no firmware.
+#
 # Needs a privileged environment: loop devices and a btrfs mount.
 
 set -euo pipefail
@@ -191,6 +194,13 @@ find "$root/var/log" -mindepth 1 ! -name pacman.log -delete
 
 # Nothing downloaded, nothing to keep; and no build-host resolv.conf.
 rm -rf "$root/var/cache/pacman/pkg"/* "$root/etc/resolv.conf"
+
+# The packages stay installed, so the installer does not ask for them again and
+# an update brings the files back.
+if [[ -n ${COLLIE_IMAGE_VM:-} ]]; then
+  # The initramfs hook reads the CPU microcode from here.
+  find "$root/usr/lib/firmware" -mindepth 1 -maxdepth 1 ! -name '*-ucode' -exec rm -rf {} +
+fi
 
 if [[ -n ${COLLIE_IMAGE_LOCALDB_COPY:-} ]]; then
   rm -rf "$COLLIE_IMAGE_LOCALDB_COPY"
