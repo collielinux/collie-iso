@@ -66,11 +66,28 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         if: env.ARCH == 'x86_64'
 
-      # A pull request's or merge's ISO installs what the edge channel serves,
-      # built from collie's main, as the nightly does; on aarch64 that runs
+      # The edge ISO builds collie-desktop and collie-settings from source, as
+      # the nightly does. A change that spans the repositories uses one branch
+      # name in each, so a pull request takes its own branch where there is one.
+      - name: Fetch Collie's source and recipes
+        if: (inputs.channel || 'edge') == 'edge'
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          fetch() { # repository, directory
+            local url=https://github.com/collielinux/$1 ref=()
+            if [[ -n $BRANCH ]] && git ls-remote --exit-code "$url" "refs/heads/$BRANCH" >/dev/null; then
+              ref=(--branch "$BRANCH")
+            fi
+            git clone --quiet --depth 1 "${ref[@]}" -- "$url" "$2"
+            echo "$1: $(git -C "$2" log -1 --format='%h %s') ${ref[1]:-(default branch)}"
+          }
+          fetch collie collie-source
+          fetch collie-pkgs collie-pkgs
+
+      # A pull request's or merge's ISO is an edge one; on aarch64 that runs
       # linux-omarchy, the one kernel for every aarch64 board. A run by hand
-      # builds both from the channel it names. Every package comes from the
-      # package repositories, none is built here.
+      # builds both from the channel it names.
       - name: Build the ISO
         env:
           CHANNEL: ${{ inputs.channel || 'edge' }}
@@ -78,7 +95,7 @@ jobs:
           start=$(date +%s)
           case $CHANNEL in
             rc) flag=--rc ;;
-            edge) flag=--edge ;;
+            edge) flag="--edge --local-source collie-source collie-pkgs" ;;
             *) flag= ;;
           esac
           if [[ $ARCH == aarch64 ]]; then
