@@ -841,12 +841,12 @@ mapfile -t required_package_files <<< "$resolved_package_files"
 # The online transaction intentionally excludes packages built from the local
 # checkouts. Add those exact artifacts back to the keep-set after verifying
 # that the local build left exactly one file for each selected package name.
-# The settings package is a live ISO package; the runtime package is only in
+# The settings package is a live ISO package; the runtime and keyring are only in
 # the image now, but keeping both in the mirror leaves collie-apply-system
 # able to resolve them like any published build.
 if [[ -n ${LOCAL_COLLIE_BUILD:-} ]]; then
   for local_package_name in \
-    "$COLLIE_RUNTIME_PACKAGE" "$COLLIE_SETTINGS_PACKAGE"; do
+    "$COLLIE_RUNTIME_PACKAGE" "$COLLIE_SETTINGS_PACKAGE" "$COLLIE_KEYRING_PACKAGE"; do
     local_package_file=""
     for candidate in "$offline_mirror_dir/$local_package_name-"*.pkg.tar.*; do
       [[ -f $candidate && $candidate != *.sig ]] || continue
