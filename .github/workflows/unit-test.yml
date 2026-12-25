@@ -65,3 +65,33 @@ jobs:
             cd /home/tester/collie-iso
             setpriv --reuid=tester --regid=tester --init-groups ./test/all
           '
+
+  # The desktop scenario needs a VM with 3D graphics, drawn on the CPU. Check
+  # that Arch's QEMU can still start one before an install test spends half an
+  # hour getting there.
+  vm-graphics:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Start a VM with 3D graphics
+        run: |
+          docker run --rm ghcr.io/archlinux/archlinux:latest bash -euo pipefail -c '
+            if ! grep -qw landlock /sys/kernel/security/lsm 2>/dev/null; then
+              printf "#!/bin/sh\nexec /usr/bin/pacman --disable-sandbox \"\$@\"\n" >/usr/local/bin/pacman
+              chmod 0755 /usr/local/bin/pacman
+            fi
+            pacman -Syu --noconfirm --needed qemu-system-x86 qemu-hw-display-virtio-gpu qemu-hw-display-virtio-vga \
+              qemu-hw-display-virtio-gpu-gl qemu-hw-display-virtio-vga-gl qemu-ui-opengl qemu-ui-sdl mesa xorg-server-xvfb seabios >/dev/null
+            qemu-system-x86_64 --version | head -1
+            qemu-system-x86_64 -display help
+            for module in /usr/lib/qemu/ui-sdl.so /usr/lib/qemu/ui-opengl.so; do
+              ldd "$module" | grep "not found" && echo "$module lacks a library"
+            done
+            Xvfb :77 -screen 0 1280x800x24 +extension GLX &
+            sleep 2
+            status=0
+            DISPLAY=:77 SDL_VIDEODRIVER=x11 LIBGL_ALWAYS_SOFTWARE=1 timeout 10 \
+              qemu-system-x86_64 -machine q35 -m 256 -device virtio-vga-gl -display sdl,gl=on || status=$?
+            # Still running when timeout stopped it: the display came up.
+            [[ $status == 124 ]] || { echo "::error::QEMU exited with $status"; exit 1; }
+          '
