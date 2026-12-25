@@ -229,8 +229,8 @@ audio-panel|meta_l-ctrl-a|collie-keyboard-panel"
 # on a profile that has never been used. On real hardware that exact launch
 # died once with SIGSEGV 2.2 s in, before any window (first boot of a fresh
 # install). 24 such launches in VMs were clean, so this guards
-# the path rather than reproduces the crash: a window must appear and no
-# core may be recorded, each time on a fresh profile.
+# the path rather than reproduces the crash: a tiled window must appear and
+# no core may be recorded, each time on a fresh profile.
 browser_launch_phase() {
   local launches=${COLLIE_BROWSER_LAUNCHES:-3} i out failed=0
 
@@ -240,13 +240,13 @@ browser_launch_phase() {
       systemd-run --user --quiet --collect --unit=collie-browser-smoke-$i-\$RANDOM uwsm-app -- /usr/bin/chromium 'https://example.com/?collie-smoke=$i'; \
       sleep 9; \
       after=\$(coredumpctl list --no-legend 2>/dev/null | grep -c chromium); \
-      windows=\$(niri msg --json windows | jq '[.[] | select(.app_id // \"\" | test(\"(?i)chrom\"))] | length'); \
+      windows=\$(niri msg --json windows | jq '[.[] | select(.app_id // \"\" | test(\"(?i)chrom\")) | select(.is_floating | not)] | length'); \
       echo \"cores \$before->\$after windows \$windows\"" 2>/dev/null)
     echo "    fresh-profile launch $i: ${out:-no answer}"
     [[ $out =~ ^cores\ ([0-9]+)-\>([0-9]+)\ windows\ ([0-9]+)$ ]] &&
       [[ ${BASH_REMATCH[1]} == "${BASH_REMATCH[2]}" && ${BASH_REMATCH[3]} -ge 1 ]] || ((failed += 1))
   done
-  check "chromium opens a link on a fresh profile, $launches times, without a core dump (failed: $failed)" test "$failed" -eq 0
+  check "chromium opens a link in a tiled window on a fresh profile, $launches times, without a core dump (failed: $failed)" test "$failed" -eq 0
   ssh_session "pkill -x chromium" >/dev/null 2>&1 || true
 }
 
