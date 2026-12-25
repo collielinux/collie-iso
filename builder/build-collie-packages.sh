@@ -73,9 +73,11 @@ for pkg in "${packages[@]}"; do
   # builds need (cargo, neovim for collie-nvim's plugin bake, xkbcommon.pc
   # for smithay, and so on). Ask makepkg for both lists and install them,
   # stripping any version constraints pacman would reject on the command
-  # line, and the pair built here, which may not be published yet. optdepends/checkdepends stay out — they're not needed to build.
+  # line, and the pair built here, which may not be published yet (settings
+  # provides collie-security-functions). optdepends/checkdepends stay out —
+  # they're not needed to build.
   makedeps=$(su builder -c "cd '$pkg_work' && makepkg --printsrcinfo" 2>/dev/null | sed -n 's/^[[:space:]]*\(makedepends\|depends\) = //p' | tr ' ' '\n' | sed 's/[<>=].*//' |
-    grep -Fxv -f <(printf '%s\n' "${packages[@]}") | sort -u || true)
+    grep -Fxv -f <(printf '%s\n' "${packages[@]}" collie-security-functions) | sort -u || true)
   if [[ -n $makedeps ]]; then
     # shellcheck disable=SC2086
     pacman -S --needed --noconfirm $makedeps
