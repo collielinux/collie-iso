@@ -371,10 +371,13 @@ ocr_screen() {
 # Wait until the console shows the given text. Saves the offending screen as
 # an artifact on timeout.
 wait_for_screen() {
-  local text="$1" timeout="$2" waited=0 slug
+  local text="$1" timeout="$2" waited=0 slug pattern
 
-  # OCR reads the console font's w as a u ("Passuord").
-  until ocr_screen | grep -qi "${text//[wW]/[wu]}"; do
+  # OCR reads the console font's w as a u and its o as an a ("Passuord",
+  # "laok right").
+  pattern=${text//[wW]/[wu]}
+  pattern=${pattern//[oO]/[oa]}
+  until ocr_screen | grep -qi "$pattern"; do
     if ! vm_running; then
       echo "VM exited while waiting for screen: $text" >&2
       return 1
@@ -918,7 +921,7 @@ drive_provision_owner() {
   # layout — UK leaves every letter identical to US, so the typed password (sent
   # as raw keycodes) still matches the literal one the harness pipes to sudo.
   # A greeter (animated logo + tagline) opens first boot; Return begins.
-  wait_for_screen "Puppypilled Linux" 600
+  wait_for_screen "Agentic Linux" 600
   capture_console "success-provision-00-greeter"
   press ret
 
@@ -983,7 +986,7 @@ wait_for_install() {
     # Deferred-provisioning installs skip the celebration and reboot on their own
     # (no Reboot Now prompt); the first-boot greeter tagline appearing means the
     # install finished and rebooted into setup.
-    if $PROVISION && grep -qi "Puppypilled Linux" <<<"$text"; then
+    if $PROVISION && grep -qi "Agentic Linux" <<<"$text"; then
       log "Install finished and auto-rebooted into first-boot setup."
       capture_console "success-installer-15-autoreboot"
       return 0
