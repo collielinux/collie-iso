@@ -373,7 +373,8 @@ ocr_screen() {
 wait_for_screen() {
   local text="$1" timeout="$2" waited=0 slug
 
-  until ocr_screen | grep -qi "$text"; do
+  # OCR reads the console font's w as a u ("Passuord").
+  until ocr_screen | grep -qi "${text//[wW]/[wu]}"; do
     if ! vm_running; then
       echo "VM exited while waiting for screen: $text" >&2
       return 1
