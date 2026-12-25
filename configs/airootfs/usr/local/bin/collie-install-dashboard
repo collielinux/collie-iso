@@ -58,14 +58,14 @@ SHOW_CURSOR="${CSI}?25h"
 CLEAR="${CSI}2J${CSI}H"
 CLEAR_LINE="${CSI}2K"
 CLEAR_TO_END="${CSI}J"
-ORANGE="${CSI}33m"
+ACCENT="${CSI}34m"
 RED="${CSI}31m"
 
 # The dashboard owns the final reboot prompt now, so keep the gum confirm
 # styling that used to come from install/helpers/presentation.sh.
 export GUM_CONFIRM_PROMPT_FOREGROUND="${GUM_CONFIRM_PROMPT_FOREGROUND:-6}"
 export GUM_CONFIRM_SELECTED_FOREGROUND="${GUM_CONFIRM_SELECTED_FOREGROUND:-0}"
-export GUM_CONFIRM_SELECTED_BACKGROUND="${GUM_CONFIRM_SELECTED_BACKGROUND:-2}"
+export GUM_CONFIRM_SELECTED_BACKGROUND="${GUM_CONFIRM_SELECTED_BACKGROUND:-4}"
 export GUM_CONFIRM_UNSELECTED_FOREGROUND="${GUM_CONFIRM_UNSELECTED_FOREGROUND:-7}"
 export GUM_CONFIRM_UNSELECTED_BACKGROUND="${GUM_CONFIRM_UNSELECTED_BACKGROUND:-0}"
 
@@ -276,10 +276,10 @@ render_logo() {
   pad="$(left_padding "$LOGO_WIDTH")"
   if [[ -f $LOGO_PATH ]]; then
     while IFS= read -r line; do
-      printf '\r%s%s%b%s%b\n' "$CLEAR_LINE" "$pad" "$ORANGE" "$line" "$RESET"
+      printf '\r%s%s%b%s%b\n' "$CLEAR_LINE" "$pad" "$ACCENT" "$line" "$RESET"
     done <"$LOGO_PATH"
   else
-    center "${GREEN}Collie${RESET}" "$CONTENT_WIDTH"
+    center "${ACCENT}Collie${RESET}" "$CONTENT_WIDTH"
   fi
 }
 
@@ -532,7 +532,7 @@ render_finish() {
     # Laseretch runs ~4s at 260fps, so the 8s cap is a stuck-process guard rather
     # than a trim. --xterm-colors keeps the whole effect in the 256-index palette
     # the way the greeter does, since the console reduces indexed codes well and
-    # truecolor ones badly. It settles on indexed 2, the Tokyo Night green used
+    # truecolor ones badly. It settles on indexed 4, the Puppy orange used
     # throughout the installer. The laser and sparks keep their own hot palette.
     timeout 8s ttfx -i "$LOGO_PATH" \
       --canvas-width "$effect_canvas_width" \
@@ -541,7 +541,7 @@ render_finish() {
       --reuse-canvas \
       --xterm-colors \
       laseretch \
-      --final-gradient-stops 2 \
+      --final-gradient-stops 4 \
       >"$TTY_PATH" 2>/dev/null || {
         dashboard_log "logo effect skipped (ttfx exited $?)"
         { printf '%s%d;1H' "$CSI" "$FINISH_TOP_ROW"; render_logo; } >"$TTY_PATH"
