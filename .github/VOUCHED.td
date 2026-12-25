@@ -12,13 +12,3 @@
 #   -github:username reason for denouncement
 #
 # Keep entries sorted alphabetically. Started from collie-pkgs' list.
-github:bjarneo
-github:DanWahlin
-github:f-trycua
-github:HANCORE-linux
-github:kwilczynski
-github:ryanrhughes
-github:scottjones
-github:spencerbull
-github:tcballard
-github:tobi
