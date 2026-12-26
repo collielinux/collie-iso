@@ -68,8 +68,10 @@ for channel in stable rc edge; do
   [[ -f $conf ]] || fail "no aarch64 online pacman config for $channel"
   host=arm-mirror.omarchy.org
   [[ $channel == edge ]] || host=arm-$channel-mirror.omarchy.org
+  collie=collie/beta
+  [[ $channel != stable ]] || collie=collie
   repos=$(grep -E '^\[|^Server' "$conf" | grep -v '^\[options\]' | paste -sd' ')
-  [[ $repos == "[platform] Server = file:///packages [collie] Server = https://cpkgs.embie.tech/collie/\$arch [omarchy] Server = https://pkgs.omarchy.org/$channel/\$arch [core] Server = https://$host/\$arch/\$repo [extra] Server = https://$host/\$arch/\$repo [alarm] Server = https://$host/\$arch/\$repo [aur] Server = https://$host/\$arch/\$repo" ]] \
+  [[ $repos == "[platform] Server = file:///packages [collie] Server = https://cpkgs.embie.tech/$collie/\$arch [omarchy] Server = https://pkgs.omarchy.org/$channel/\$arch [core] Server = https://$host/\$arch/\$repo [extra] Server = https://$host/\$arch/\$repo [alarm] Server = https://$host/\$arch/\$repo [aur] Server = https://$host/\$arch/\$repo" ]] \
     || fail "aarch64 $channel repositories are wrong: $repos"
   diff <(grep -Ev '^Server|^#' "$ROOT/configs/pacman-online-aarch64-edge.conf") <(grep -Ev '^Server|^#' "$conf") >/dev/null \
     || fail "aarch64 $channel config differs from edge's in more than its servers"
