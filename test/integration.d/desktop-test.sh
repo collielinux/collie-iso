@@ -80,6 +80,16 @@ focused_workspace() {
   niri_reports workspaces "any(.[]; .is_focused and .idx == $1)"
 }
 
+# The tiled terminals share the screen: <count> of them, each as wide as the
+# output divided by that, less the gaps.
+foot_shares_screen() {
+  local output_width
+  output_width=$(ssh_session "niri msg --json focused-output | jq '.logical.width'") || return 1
+  [[ $output_width =~ ^[0-9]+$ ]] || return 1
+  niri_reports windows "[.[] | select((.app_id // \"\" | test(\"(^|[.])foot\$\")) and (.is_floating | not))
+    | .layout.tile_size[0] * $1 / $output_width] | length == $1 and all(.[]; . > 0.9 and . <= 1)"
+}
+
 guest_layer_present() {
   niri_reports layers "any(.[]; .namespace == \"$1\")"
 }
@@ -140,6 +150,7 @@ verify_desktop_shortcuts() {
     capture_console "failure-shortcut-terminal-open"
     return 1
   fi
+  wait_for_guest_state "a lone window takes the whole screen" 15 foot_shares_screen 1 || capture_console "failure-window-fit-1"
 
   press meta_l-ret
   if ! wait_for_guest_state "terminal shortcut opens a second window" 30 \
@@ -147,6 +158,7 @@ verify_desktop_shortcuts() {
     capture_console "failure-shortcut-terminal-second-window"
     return 1
   fi
+  wait_for_guest_state "two windows share the screen" 15 foot_shares_screen 2 || capture_console "failure-window-fit-2"
   capture_console "success-shortcut-desktop-01-two-tiled-terminals"
 
   press meta_l-t
