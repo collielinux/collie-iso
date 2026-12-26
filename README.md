@@ -32,26 +32,22 @@ The rest of this file covers building, testing and publishing the ISO.
 
 | What | Where | When |
 | --- | --- | --- |
-| Release ISO | `https://iso.omarchy.org/collie-<version>-x86.iso` and `-aarch64.iso` (before 4.5.0: `collie-<version>.iso`) | Each release |
-| Edge ISO | `https://nightly.omarchy.org/edge/<version>/collie-edge-<version>.iso` | Every night |
-| VM image of edge | `https://nightly.omarchy.org/edge/<version>/collie-edge-<version>.qcow2` | Every night |
-| VM image of the latest release | `https://nightly.omarchy.org/stable/<version>/<run>/collie-<version>.qcow2` | Once per release |
-| `latest.json` | `https://nightly.omarchy.org/edge/latest.json` and `.../stable/latest.json` | With each nightly build |
+| Net ISO, x86_64 | [Releases](https://github.com/collielinux/collie-iso/releases), as `net-<run>` | By hand, with `net-iso.yml` |
+| VM ISO | The artifacts of a `vm-iso.yml` run | By hand, and for pull requests that change it |
+| Nightly ISOs, VM images and `latest.json` | Nowhere yet | See below |
 
-Every ISO and every VM image has a `.sha256` file next to it. The release ISO also has a `.sig` file. Each VM image has an `unpacked/` folder next to it.
-
-On nightly.omarchy.org, a published file is never replaced. Only `latest.json` changes. It is written last, after every file of the version has been fetched back through the CDN and compared.
+The nightly build has no place to publish to yet: `SITE` in `nightly-build.yml` is a placeholder. The sections below describe what it makes, with `$SITE` for the address it will have. There, a published file is never replaced. Only `latest.json` changes. It is written last, after every file of the version has been fetched back through the CDN and compared. Every ISO and every VM image has a `.sha256` file next to it, and each VM image an `unpacked/` folder.
 
 ## The nightly build
 
 `.github/workflows/nightly-build.yml` runs every night for two channels:
 
 - `edge`: builds the ISO from the edge channel: the edge packages and mirrors, and the edge builds of Collie (`collie-desktop-dev`).
-- `stable`: uses the latest release. The latest release of collielinux/collie determines the version. The ISO comes from iso.omarchy.org and is used only if its signature matches the release key. A scheduled run skips a release that is already published. A manual run builds it again.
+- `stable`: uses the latest release. The latest release of collielinux/collie determines the version. The ISO comes from that version's release here and is used only if its signature matches the release key. A scheduled run skips a release that is already published. A manual run builds it again.
 
 Each ISO goes through the same install test that runs for pull requests: an unattended install, then a boot of the installed system. `test/vm-image/vm-seal` then turns the installed disk into a VM image, and `test/vm-image/vm-verify` boots that image and checks it. Nothing is published unless every check passes.
 
-A separate job publishes. It is the only job with the bucket's key, and it runs only on `quattro`. To try a change, run the workflow manually on a branch. That run builds and checks everything and publishes nothing.
+A separate job publishes. It is the only job with the bucket's key, and it runs only on `main`. To try a change, run the workflow manually on a branch. That run builds and checks everything and publishes nothing.
 
 `test/vm-image/nightly-plan` decides which channels a run builds and where they are published. `test/vm-image/nightly-layout` lays out the files and writes `latest.json`. `test/unit/nightly-test.sh` tests both.
 
@@ -62,7 +58,7 @@ A separate job publishes. It is the only job with the bucket's key, and it runs 
 | `version` | Edge: the build's date and run number, `2026.10.09.431`. Stable: the release, `4.0.4`. |
 | `channel` | `edge` or `stable`. |
 | `built_at` | When this file was written, after the image passed its checks. UTC, `2026-10-09T18:02:35Z`. |
-| `url` | The ISO that was installed. Edge: on nightly.omarchy.org. Stable: the release ISO on iso.omarchy.org. |
+| `url` | The ISO that was installed. Edge: on the nightly site. Stable: the release ISO. |
 | `sha256`, `size` | The ISO's SHA-256 and its size in bytes. |
 | `iso_commit` | The collie-iso commit the nightly build ran from. |
 | `omarchy_version` | The version of the Collie package in the image. |
@@ -78,7 +74,7 @@ The version is also in the edge ISO's file name.
 
 ## VM images
 
-VM images are for testing. Users download the release ISO from iso.omarchy.org.
+VM images are for testing. Users download an ISO from [Releases](https://github.com/collielinux/collie-iso/releases).
 
 A VM image is Collie already installed, as one `.qcow2` file. There is an image of the edge channel, rebuilt every night, and an image of the latest release. Every boot is a new machine, with a new machine ID and new SSH host keys.
 
@@ -89,7 +85,7 @@ The user is `collie` and the password is `collie`. SSH takes keys only.
 The image boots through UEFI with no other file. Run these commands on a Linux machine with QEMU, read and write access to `/dev/kvm`, `curl` and `jq`:
 
 ```bash
-latest=https://nightly.omarchy.org/edge/latest.json    # or .../stable/latest.json
+latest=$SITE/edge/latest.json    # or .../stable/latest.json
 image=$(curl -fsSL "$latest" | jq -r .vm.url)
 curl -fLO "$image"
 curl -fsSLO "$image.sha256"
@@ -132,8 +128,6 @@ chmod +x vm-boot
 To get the URL of the edge ISO, run `jq -r .url` on the same `latest.json`.
 
 ## Autoinstall
-
-The [manual's page](https://omarchy.org/manual/unattended-installs/) is the one for users; this is the same feature in full.
 
 The shipped ISO installs itself with no keyboard when it finds its configuration on a second drive. Attach a drive labeled `cidata` alongside the ISO and the installer copies the config off it and skips the configurator; with no such drive, nothing changes and the wizard runs as usual. No rebuild, no extra boot entry.
 

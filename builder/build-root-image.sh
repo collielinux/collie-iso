@@ -322,8 +322,8 @@ PRESET
   # initrd-root-fs.target, mount an overlay on top of /sysroot when it is a
   # read-only btrfs snapshot subvolume. Installed as an ordinary mkinitcpio
   # hook so a systemd-hook rebuild would keep it too.
-  install -d "$root/usr/lib/initcpio/install" "$root/usr/lib/omarchy"
-  cat >"$root/usr/lib/omarchy/snapshot-overlay" <<'SCRIPT'
+  install -d "$root/usr/lib/initcpio/install" "$root/usr/lib/collie"
+  cat >"$root/usr/lib/collie/snapshot-overlay" <<'SCRIPT'
 #!/bin/bash
 # Mount an overlay over /sysroot when it is a read-only btrfs snapshot, so a
 # snapshot chosen from the boot menu is writable for the session (changes go
@@ -338,7 +338,7 @@ mkdir -p "$ram" && mount -t tmpfs cowspace "$ram" && mkdir -p "$ram/upper" "$ram
 mount -t overlay overlay -o "lowerdir=$root,upperdir=$ram/upper,workdir=$ram/work" "$root"   && echo "[snapshot-overlay] overlay mounted on $root"
 exit 0
 SCRIPT
-  chmod 0755 "$root/usr/lib/omarchy/snapshot-overlay"
+  chmod 0755 "$root/usr/lib/collie/snapshot-overlay"
   cat >"$root/usr/lib/initcpio/install/sd-btrfs-overlayfs" <<'INSTALL'
 #!/usr/bin/env bash
 build() {
@@ -375,7 +375,7 @@ Requires=sysroot.mount
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/lib/omarchy/snapshot-overlay
+ExecStart=/usr/lib/collie/snapshot-overlay
 UNIT
 
   # No kms hook. With autodetect skipped it would add every DRM driver and its

@@ -12,16 +12,16 @@ name: Nightly ISO Build
 #           installed, and installed again as an N1x. Only the ISO is
 #           published, no VM image yet.
 #   stable  the ISO is the last release: collielinux/collie's latest release names
-#           the version, iso.omarchy.org has the ISO, its signature is checked.
+#           the version, that version's release has the ISO, its signature is checked.
 #           Done once for each release, skipped on the nights after.
 #
-#   https://nightly.omarchy.org/<channel>/latest.json
-#   https://nightly.omarchy.org/edge/<version>/collie-edge-<version>.iso
-#   https://nightly.omarchy.org/edge/<version>/collie-edge-<version>.qcow2
-#   https://nightly.omarchy.org/edge/<version>/unpacked/    kernel, initramfs, vm-boot
-#   https://nightly.omarchy.org/stable/<version>/<run>/collie-<version>.qcow2
-#   https://nightly.omarchy.org/stable/<version>/<run>/unpacked/
-#   https://nightly.omarchy.org/edge-aarch64/<version>/collie-edge-<version>-aarch64.iso
+#   $SITE/<channel>/latest.json
+#   $SITE/edge/<version>/collie-edge-<version>.iso
+#   $SITE/edge/<version>/collie-edge-<version>.qcow2
+#   $SITE/edge/<version>/unpacked/    kernel, initramfs, vm-boot
+#   $SITE/stable/<version>/<run>/collie-<version>.qcow2
+#   $SITE/stable/<version>/<run>/unpacked/
+#   $SITE/edge-aarch64/<version>/collie-edge-<version>-aarch64.iso
 #
 # Nothing is published unless the ISO installed and the image passed its
 # checks. A version's files are written once and never replaced: the CDN keeps
@@ -155,8 +155,8 @@ jobs:
           set -euo pipefail
           mkdir -p release
           iso=$(./test/vm-image/release-iso-name "$VERSION")
-          curl -fSL --retry 3 -o "release/$iso" "https://iso.omarchy.org/$iso"
-          curl -fsSL --retry 3 -o "release/$iso.sig" "https://iso.omarchy.org/$iso.sig"
+          curl -fSL --retry 3 -o "release/$iso" "https://github.com/collielinux/collie-iso/releases/download/v$VERSION/$iso"
+          curl -fsSL --retry 3 -o "release/$iso.sig" "https://github.com/collielinux/collie-iso/releases/download/v$VERSION/$iso.sig"
           home=$(mktemp -d)
           gpg --homedir "$home" --quiet --batch --import builder/collie.gpg
           key=$(gpg --homedir "$home" --batch --with-colons --list-keys | awk -F: '$1 == "fpr" { print $10; exit }')

@@ -65,8 +65,8 @@ jobs:
           set -euo pipefail
           mkdir -p release
           iso=$(./test/vm-image/release-iso-name "$VERSION")
-          curl -fSL --retry 3 -o "release/$iso" "https://iso.omarchy.org/$iso"
-          curl -fsSL --retry 3 -o "release/$iso.sig" "https://iso.omarchy.org/$iso.sig"
+          curl -fSL --retry 3 -o "release/$iso" "https://github.com/collielinux/collie-iso/releases/download/v$VERSION/$iso"
+          curl -fsSL --retry 3 -o "release/$iso.sig" "https://github.com/collielinux/collie-iso/releases/download/v$VERSION/$iso.sig"
           home=$(mktemp -d)
           gpg --homedir "$home" --quiet --batch --import builder/collie.gpg
           key=$(gpg --homedir "$home" --batch --with-colons --list-keys | awk -F: '$1 == "fpr" { print $10; exit }')
