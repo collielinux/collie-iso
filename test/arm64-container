@@ -19,7 +19,7 @@ docker version >/dev/null 2>&1 || docker=(sudo docker)
   # A runner kernel without Landlock: pacman cannot fence its downloads there.
   # Arch'"'"'s own x86_64 image ships this line; Arch Linux ARM'"'"'s does not.
   sed -i "/^\[options\]/a DisableSandboxFilesystem" /etc/pacman.conf
-  echo "Server = https://arm-mirror.omarchy.org/\$arch/\$repo" >/etc/pacman.d/mirrorlist
+  echo "Server = https://cpkgs.embie.tech/alarm/\$arch/\$repo" >/etc/pacman.d/mirrorlist
   pacman-key --init >/dev/null 2>&1 && pacman-key --populate archlinuxarm >/dev/null 2>&1
   for attempt in 1 2 3; do
     pacman -Syu --noconfirm --needed qemu-system-aarch64 qemu-hw-display-virtio-gpu qemu-hw-display-virtio-gpu-pci \

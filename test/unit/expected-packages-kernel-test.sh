@@ -35,7 +35,7 @@ image_packages=(base mkinitcpio)
 fail=0
 for arch in x86_64 aarch64; do
   COLLIE_ARCH=$arch COLLIE_KERNEL=linux-collie
-  [[ $arch != aarch64 ]] || COLLIE_KERNEL=linux-omarchy
+  [[ $arch != aarch64 ]] || COLLIE_KERNEL=linux-collie
   count=$(resolve_expected_packages)
   asked=$(<"$work/targets")
   if [[ $asked != "$COLLIE_KERNEL" ]]; then

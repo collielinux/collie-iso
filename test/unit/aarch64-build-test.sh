@@ -32,7 +32,7 @@ bash -n "$ROOT/bin/collie-iso-make" "$ROOT/builder/build-iso.sh" \
 
 grep -Eq '^ *CONTAINER_IMAGE=ghcr\.io/menci/archlinuxarm@sha256:[0-9a-f]{64}$' "$ROOT/bin/collie-iso-make" || fail "aarch64 container is not pinned by digest on ghcr.io"
 grep -Eq 'requires? (--package-dir DIR|the package bundle)' "$ROOT/bin/collie-iso-make" "$ROOT/builder/build-iso.sh" \
-  && fail "an aarch64 build still requires a package bundle, though edge publishes linux-omarchy"
+  && fail "an aarch64 build still requires a package bundle, though edge publishes linux-collie"
 grep -Fq 'ships no $required' "$ROOT/builder/build-iso.sh" || fail "a runtime without the platform support is not refused"
 for required in bin/collie-hw-platform install/hardware/qualcomm/dtb-uki.sh install/collie-aarch64-qualcomm.packages \
   install/collie-aarch64-n1x.packages install/collie-aarch64-gb10.packages; do
@@ -43,10 +43,10 @@ grep -Fq 'sha256sum --check --strict --quiet SHA256SUMS' "$ROOT/bin/collie-iso-m
 grep -Fq -- '-v "$PACKAGE_DIR:/packages:ro"' "$ROOT/bin/collie-iso-make" || fail "bundle is not mounted read-only at /packages"
 grep -Fq 'COLLIE_ARCH == x86_64 && -d /var/cache/pacman/pkg' "$ROOT/bin/collie-iso-make" || fail "host pacman cache would leak into aarch64 builds"
 grep -Fq 'aarch64 builds use the stable, rc or edge channel' "$ROOT/builder/build-iso.sh" || fail "an aarch64 build accepts a channel it has no config for"
-grep -Fq 'COLLIE_KERNEL=linux-omarchy' "$ROOT/bin/collie-iso-make" || fail "an aarch64 image does not boot linux-omarchy"
+grep -Fq 'COLLIE_KERNEL=linux-collie' "$ROOT/bin/collie-iso-make" || fail "an aarch64 image does not boot linux-collie"
 grep -Fq -- '--kernel' "$ROOT/bin/collie-iso-make" && fail "an aarch64 build still offers a choice of kernel"
 grep -Fq 'COLLIE_ARM_PLATFORM' "$ROOT/bin/collie-iso-make" "$ROOT/builder/build-iso.sh" && fail "an aarch64 build still asks which board it is for"
-grep -Fq "ALL_kver='/boot/vmlinuz-linux-omarchy'" "$ROOT/builder/linux-omarchy.preset" || fail "the live preset does not boot linux-omarchy"
+grep -Fq "ALL_kver='/boot/vmlinuz-linux-collie'" "$ROOT/builder/linux-collie.preset" || fail "the live preset does not boot linux-collie"
 grep -Fq 'echo "$COLLIE_KERNEL" > "$build_cache_dir/airootfs/root/collie_kernel"' "$ROOT/builder/build-iso.sh" || fail "the installer is not told which kernel to install"
 
 # --- builder wiring -----------------------------------------------------------
@@ -66,8 +66,7 @@ grep -Fq '"$mkarchiso_command" -v -w' "$ROOT/builder/build-iso.sh" || fail "buil
 for channel in stable rc edge; do
   conf=$ROOT/configs/pacman-online-aarch64-$channel.conf
   [[ -f $conf ]] || fail "no aarch64 online pacman config for $channel"
-  host=arm-mirror.omarchy.org
-  [[ $channel == edge ]] || host=arm-$channel-mirror.omarchy.org
+  host=cpkgs.embie.tech/alarm
   collie=collie/beta
   [[ $channel != stable ]] || collie=collie
   repos=$(grep -E '^\[|^Server' "$conf" | grep -v '^\[options\]' | paste -sd' ')
@@ -86,7 +85,7 @@ initramfs_gate=$(sed -n '/^live_initramfs_limit=/,/^done$/p' "$ROOT/builder/buil
 [[ -n $initramfs_gate ]] || fail "the builder no longer gates the live initramfs size"
 for platform in x86_64 aarch64; do
   mkdir -p "$fixture/gate-$platform/work/iso/arch/boot/$platform"
-  live_img="$fixture/gate-$platform/work/iso/arch/boot/$platform/initramfs-linux-omarchy.img"
+  live_img="$fixture/gate-$platform/work/iso/arch/boot/$platform/initramfs-linux-collie.img"
   truncate -s 96M "$live_img"
   (build_cache_dir="$fixture/gate-$platform" iso_subdir=arch/$platform COLLIE_ARCH=$platform; eval "$initramfs_gate") >/dev/null 2>&1 \
     || fail "the live initramfs size gate does not find the $platform initramfs"
@@ -108,7 +107,7 @@ for cfg in grub.cfg loopback.cfg; do
   for platform in x86_64 aarch64; do
     cp "$src" "$fixture/$platform-$cfg"
     configure_grub_platform "$fixture/$platform-$cfg" "$platform"
-    if [[ $platform == aarch64 ]]; then kernel=linux-omarchy; else kernel=linux-collie; fi
+    kernel=linux-collie
     sed -i -e "s|%KERNEL%|$kernel|g" -e 's|%BOOT_SPLASH_KERNEL_OPTIONS%|quiet splash |g' -e 's|%KERNEL_OPTIONS%|console=tty0|g' \
       -e 's|%INSTALL_DIR%|arch|g' -e "s|%ARCH%|$platform|g" -e 's|%ARCHISO_UUID%|x|g' "$fixture/$platform-$cfg"
     if command -v grub-script-check >/dev/null; then
@@ -121,7 +120,7 @@ for cfg in grub.cfg loopback.cfg; do
       # the ISO and drops to a shell.
       grep -Eq 'live_kernel|linux-t2|sys_vendor' "$fixture/$platform-$cfg" && fail "the aarch64 $cfg still chooses a Mac kernel"
       grep -Eq '^\s*initrd\s' "$fixture/$platform-$cfg" || fail "the aarch64 $cfg loads no initramfs"
-      grep -E '^\s*initrd\s' "$fixture/$platform-$cfg" | grep -Fv 'initrd /arch/boot/aarch64/initramfs-linux-omarchy.img' \
+      grep -E '^\s*initrd\s' "$fixture/$platform-$cfg" | grep -Fv 'initrd /arch/boot/aarch64/initramfs-linux-collie.img' \
         && fail "an aarch64 $cfg entry loads an initramfs Ventoy can't find by name"
     else
       grep -Fq 'n1x-recovery' "$fixture/$platform-$cfg" && fail "recovery entry leaked into the $platform $cfg"
@@ -163,11 +162,11 @@ grep -Fq 'smbios --type 4 --get-string 7 --set cpu_maker' "$grub" || fail "GRUB 
 
 # --- manifest filter -----------------------------------------------------------
 source "$ROOT/builder/aarch64-package-filter.sh"
-result=$(filter_aarch64_packages linux-omarchy linux linux-headers linux-collie linux-collie-headers linux-collie-nvidia-open amd-ucode broadcom-wl-dkms tzupdate lib32-nvidia-utils dell-xps13-sidecar-amps linux-firmware-cirrus-dx13260 apple-bcm-firmware-fetcher superwhisper-bin mise-bin nvim vi obs-studio yay-debug hyprland collie-desktop-dev 2>/dev/null | tr '\n' ' ')
-[[ $result == "linux-omarchy linux-omarchy-headers linux-omarchy linux-omarchy-headers linux-omarchy-nvidia-open tzupdate superwhisper-bin mise-bin neovim ex-vi-compat hyprland collie-desktop-dev " ]] || fail "manifest filter produced: $result"
-# The N1x list names linux-omarchy, and keeps the name.
-result=$(filter_aarch64_packages linux-omarchy linux-omarchy linux-omarchy-headers 2>/dev/null | paste -sd' ')
-[[ $result == "linux-omarchy linux-omarchy-headers" ]] || fail "linux-omarchy lost its name on its own image: $result"
+result=$(filter_aarch64_packages linux-collie linux linux-headers linux-collie linux-collie-headers linux-collie-nvidia-open amd-ucode broadcom-wl-dkms tzupdate lib32-nvidia-utils dell-xps13-sidecar-amps linux-firmware-cirrus-dx13260 apple-bcm-firmware-fetcher superwhisper-bin mise-bin nvim vi obs-studio yay-debug hyprland collie-desktop-dev 2>/dev/null | tr '\n' ' ')
+[[ $result == "linux-collie linux-collie-headers linux-collie linux-collie-headers linux-collie-nvidia-open tzupdate superwhisper-bin mise-bin neovim ex-vi-compat hyprland collie-desktop-dev " ]] || fail "manifest filter produced: $result"
+# The N1x list names linux-collie, and keeps the name.
+result=$(filter_aarch64_packages linux-collie linux-collie linux-collie-headers 2>/dev/null | paste -sd' ')
+[[ $result == "linux-collie linux-collie-headers" ]] || fail "linux-collie lost its name on its own image: $result"
 
 grep -Fq -- '-e "COLLIE_RUNTIME_PACKAGE=${COLLIE_RUNTIME_PACKAGE:-}"' "$ROOT/bin/collie-iso-make" \
   || fail "the Collie package pair cannot be overridden for a --local-source build"
@@ -246,10 +245,10 @@ echo damaged >>"$shipped_mirror/archlinuxarm-keyring-20240419-1-any.pkg.tar.xz.s
   && fail "a damaged archlinuxarm-keyring signature passes the boot-time mirror check"
 
 # --- one image for every board ------------------------------------------------
-# linux-omarchy and nothing else, and nothing that asks which board the image
+# linux-collie and nothing else, and nothing that asks which board the image
 # is for.
 [[ ! -e $ROOT/builder/linux-aarch64-live.sh ]] || fail "the build still carries Arch Linux ARM's kernel as a live kernel"
-grep -Fq "ERROR: aarch64 builds boot linux-omarchy" "$ROOT/builder/build-iso.sh" || fail "an aarch64 build accepts another kernel"
+grep -Fq "ERROR: aarch64 builds boot linux-collie" "$ROOT/builder/build-iso.sh" || fail "an aarch64 build accepts another kernel"
 grep -Fq -- '--dev-ssh is only for aarch64 images' "$ROOT/builder/build-iso.sh" \
   || fail "a dev key would reach an x86_64 image"
 grep -Fq 'kernel_options="console=tty0 acpi=nospcr initramfs_async=0"' "$ROOT/builder/build-iso.sh" \
@@ -285,9 +284,9 @@ insert_uki=$(sed -n '/^  customize="\$build_cache_dir\/airootfs\/root\/customize
 mkdir -p "$fixture/cache/airootfs/root"
 live_customize="$fixture/cache/airootfs/root/customize_airootfs.sh"
 cp "$ROOT/configs/airootfs/root/customize_airootfs.sh" "$live_customize"
-(build_cache_dir="$fixture/cache" COLLIE_KERNEL=linux-omarchy; eval "$insert_uki") || fail "the live UKI step does not go into customize_airootfs.sh"
+(build_cache_dir="$fixture/cache" COLLIE_KERNEL=linux-collie; eval "$insert_uki") || fail "the live UKI step does not go into customize_airootfs.sh"
 bash -n "$live_customize" || fail "customize_airootfs.sh is not valid bash with the live UKI step"
-uki_line=$(grep -nx 'bash /root/qualcomm-live-uki.sh linux-omarchy' "$live_customize" | cut -d: -f1 || true)
+uki_line=$(grep -nx 'bash /root/qualcomm-live-uki.sh linux-collie' "$live_customize" | cut -d: -f1 || true)
 [[ -n $uki_line ]] || fail "the live UKI is not told which kernel to wrap"
 [[ $(sed -n "$((uki_line + 1))p" "$live_customize") == 'rm -f /root/qualcomm-live-uki.sh' ]] || fail "the live UKI script stays in the image"
 # After set -euo pipefail, so a failed UKI fails the build, and before
@@ -299,13 +298,13 @@ first_exit=$(grep -nE '^[^#]*\bexit\b' "$live_customize" | head -1 | cut -d: -f1
 diff <(sed '/live UKI\.$/d; /qualcomm-live-uki\.sh/d' "$live_customize" | cat -s) <(cat -s "$ROOT/configs/airootfs/root/customize_airootfs.sh") >/dev/null \
   || fail "adding the live UKI step changed the rest of customize_airootfs.sh"
 printf '#!/bin/bash\necho no strict mode\n' >"$live_customize"
-(build_cache_dir="$fixture/cache" COLLIE_KERNEL=linux-omarchy; eval "$insert_uki") 2>/dev/null \
+(build_cache_dir="$fixture/cache" COLLIE_KERNEL=linux-collie; eval "$insert_uki") 2>/dev/null \
   && fail "the live UKI step was added to a customize_airootfs.sh without set -euo pipefail"
 grep -Fq -- '--devicetree-auto=$dtb' "$uki" || fail "the live UKI carries no device trees"
 grep -Fq '*-el2.dtb' "$uki" || fail "EL2 device trees, which share hardware ids with their base trees, are not left out"
 # A kernel that ships no Snapdragon device trees gets no UKI, and the build goes on.
-if [[ ! -d /boot/dtbs/linux-omarchy/qcom ]]; then
-  out=$(bash "$uki" linux-omarchy) || fail "a kernel without Snapdragon device trees stops the build"
+if [[ ! -d /boot/dtbs/linux-collie/qcom ]]; then
+  out=$(bash "$uki" linux-collie) || fail "a kernel without Snapdragon device trees stops the build"
   grep -Fq 'ships no Windows-on-ARM device trees' <<<"$out" || fail "a missing live UKI is not explained: $out"
 fi
 grep -Fq "chainloader /%INSTALL_DIR%/boot/%ARCH%/collie-live.efi" "$ROOT/configs/grub/grub.cfg" || fail "GRUB does not chainload the live UKI"
@@ -334,15 +333,14 @@ grep -Fq 'hw_platform=/tmp/collie-pkglists/usr/bin/collie-hw-platform' "$ROOT/bu
   || fail "a build from published packages reads the detector through its link"
 
 # --- package sources ---------------------------------------------------------------
-# Arch Linux ARM's packages come from the upstream mirror, which Collie
-# consumes rather than forks: for the offline mirror, for the build
-# container, and for the installed system.
+# Arch Linux ARM's packages come through Collie's relay of its server: for the
+# offline mirror, for the build container, and for the installed system.
 # Collie's own packages come from Collie's repository.
 servers=$(cat "$ROOT"/configs/pacman-online-aarch64-*.conf | grep -E '^Server' | grep -v -e 'file:///packages' -e 'cpkgs\.embie\.tech/collie/' | sort -u)
-grep -vq 'omarchy\.org/' <<<"$servers" && fail "an aarch64 build downloads from outside the distro mirrors: $(grep -v 'omarchy\.org/' <<<"$servers")"
-grep -Fq 'Server = https://arm-mirror.omarchy.org/$arch/$repo' <<<"$servers" || fail "aarch64 builds do not use the Arch Linux ARM mirror"
+grep -vq -e 'omarchy\.org/' -e 'cpkgs\.embie\.tech/alarm/' <<<"$servers" && fail "an aarch64 build downloads from outside the distro mirrors: $(grep -v -e 'omarchy\.org/' -e 'cpkgs\.embie\.tech/alarm/' <<<"$servers")"
+grep -Fq 'Server = https://cpkgs.embie.tech/alarm/$arch/$repo' <<<"$servers" || fail "aarch64 builds do not use the Arch Linux ARM mirror"
 grep -Fq '>/etc/pacman.d/mirrorlist' "$ROOT/builder/build-iso.sh" || fail "the build container keeps the mirror its image came with"
-grep -Fq '{"url": "https://arm-mirror.omarchy.org/$arch/$repo"}' "$ROOT/configs/airootfs/root/configurator" \
+grep -Fq '{"url": "https://cpkgs.embie.tech/alarm/$arch/$repo"}' "$ROOT/configs/airootfs/root/configurator" \
   || fail "an installed aarch64 system is not pointed at the distro mirror"
 if grep -rn 'mirror\.archlinuxarm\.org' "$ROOT/bin" "$ROOT/builder" "$ROOT/configs" >/dev/null; then
   fail "something still names Arch Linux ARM's own mirror"
@@ -392,7 +390,7 @@ mkdir -p "$fixture/lists"
 printf '%s\n' '# base' base-one gliff superwhisper-bin base-two >"$fixture/lists/collie-base.packages"
 printf '%s\n' '# aarch64' zram-generator rtkit base-one >"$fixture/lists/collie-aarch64.packages"
 printf '%s\n' '# x86_64 only' gliff superwhisper-bin >"$fixture/lists/collie-x86_64-only.packages"
-printf '%s\n' '# n1x' linux-omarchy rtkit >"$fixture/lists/collie-aarch64-n1x.packages"
+printf '%s\n' '# n1x' linux-collie rtkit >"$fixture/lists/collie-aarch64-n1x.packages"
 printf '%s\n' '# qualcomm' vulkan-freedreno >"$fixture/lists/collie-aarch64-qualcomm.packages"
 printf '%s\n' '# apple' asahi-audio >"$fixture/lists/collie-aarch64-apple.packages"
 composed=$(
@@ -409,7 +407,7 @@ composed=$(
   echo "--"
   printf '%s\n' "${platform_lists[@]##*/}"
 )
-[[ $composed == $'base-one\nbase-two\nzram-generator\nrtkit\n--\nbase-one\nbase-two\nzram-generator\nrtkit\nlinux-omarchy\n--\nbase-one\nbase-two\nzram-generator\nrtkit\nvulkan-freedreno\n--\ncollie-base.aarch64-n1x.packages\ncollie-base.aarch64-qualcomm.packages\n--\ncollie-aarch64-n1x.packages\ncollie-aarch64-qualcomm.packages' ]] \
+[[ $composed == $'base-one\nbase-two\nzram-generator\nrtkit\n--\nbase-one\nbase-two\nzram-generator\nrtkit\nlinux-collie\n--\nbase-one\nbase-two\nzram-generator\nrtkit\nvulkan-freedreno\n--\ncollie-base.aarch64-n1x.packages\ncollie-base.aarch64-qualcomm.packages\n--\ncollie-aarch64-n1x.packages\ncollie-aarch64-qualcomm.packages' ]] \
   || fail "aarch64 does not get the base list plus its architecture's additions, and one set per platform apart from Apple Silicon: $composed"
 composed=$(
   rm "$fixture/lists"/collie-aarch64*.packages "$fixture/lists/collie-x86_64-only.packages"

@@ -13,7 +13,7 @@ Both install the same Collie. Only the dev image opens remote access, so do not 
 
 ## What is different from stock Collie
 
-- **Kernel:** `linux-omarchy`, the `linux-omarchy` kernel with NVIDIA's N1x platform support and Collie's N1x patches (see `pkgbuilds/linux-omarchy` in collie-pkgs).
+- **Kernel:** `linux-collie`, the `linux-collie` kernel with NVIDIA's N1x platform support and Collie's N1x patches (see `pkgbuilds/linux-collie` in collie-pkgs).
 - **GPU:** the NVIDIA open driver from Collie's aarch64 repository, loaded early so the disk passphrase prompt and the desktop are drawn by the GPU. On the Dell's pre-release firmware (0.x) the driver stays unloaded and the desktop renders in software.
 - **Console:** every boot entry carries `console=tty0 acpi=nospcr`. Without it the firmware's serial console takes over and the screen stays black, the disk passphrase prompt included.
 - **Boot splash:** Plymouth, as on every Collie machine, with the panel lit for the passphrase prompt.
@@ -49,7 +49,7 @@ The **USB stick** boots the installer without showing a menu. Press Esc while it
 
 The **installed system** (Limine) offers:
 
-- **linux-omarchy**, the normal desktop. It boots by default.
+- **linux-collie**, the normal desktop. It boots by default.
 - **linux-collie-fallback**, the rescue entry. It boots the same system to a text login with the NVIDIA driver blocked and Plymouth off; use it if the desktop comes up black. It is rebuilt with every kernel update.
 - **Snapshots**, once Collie has taken some.
 

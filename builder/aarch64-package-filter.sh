@@ -13,13 +13,11 @@ filter_aarch64_packages() {
 
   for package in "$@"; do
     case "$package" in
-      linux|linux-collie|linux-omarchy|linux-t2)
-        # linux-omarchy is also the aarch64 kernel's own name: it keeps it on an
-        # image that boots it, and the image's kernel stands in everywhere else.
+      linux|linux-collie|linux-t2)
         [[ $package == "$kernel" ]] || echo "aarch64: replacing $package with $kernel" >&2
         printf '%s\n' "$kernel"
         ;;
-      linux-headers|linux-collie-headers|linux-omarchy-headers|linux-t2-headers)
+      linux-headers|linux-collie-headers|linux-t2-headers)
         [[ $package == "$kernel-headers" ]] || echo "aarch64: replacing $package with $kernel-headers" >&2
         printf '%s\n' "$kernel-headers"
         ;;

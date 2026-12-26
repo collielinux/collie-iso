@@ -171,7 +171,7 @@ class InstallRootImageDdTest(unittest.TestCase):
         # package put its device trees; Snapdragon setup reads them from
         # /boot/dtbs. They move out of @ and onto the ESP once it is mounted,
         # as a pacstrap onto the mounted ESP would have left them.
-        dtb = "boot/dtbs/linux-omarchy/qcom/x1e80100-lenovo-yoga-slim7x.dtb"
+        dtb = "boot/dtbs/linux-collie/qcom/x1e80100-lenovo-yoga-slim7x.dtb"
         self.image_files = [dtb]
         self.mounts.append(
             {"target": str(self.target / "boot"), "source": "/dev/vda1", "fstype": "vfat",
@@ -185,7 +185,7 @@ class InstallRootImageDdTest(unittest.TestCase):
         self.assertFalse((self.ctx.state_dir / "image-under-esp").exists())
 
     def test_a_stage_left_by_an_earlier_attempt_is_dropped(self):
-        dtb = "boot/dtbs/linux-omarchy/qcom/x1e80100-lenovo-yoga-slim7x.dtb"
+        dtb = "boot/dtbs/linux-collie/qcom/x1e80100-lenovo-yoga-slim7x.dtb"
         self.image_files = [dtb]
         stale = self.ctx.state_dir / "image-under-esp" / "boot" / "dtbs"
         stale.mkdir(parents=True)

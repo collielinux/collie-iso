@@ -60,23 +60,23 @@ initramfs() { # path keymap
 # then the snapshot entries.
 bios_boot() { # keymap
   rm -rf "$work/root"
-  initramfs "$work/root/boot/f00d/linux-omarchy/initramfs-linux-omarchy" "$1"
-  initramfs "$work/root/boot/f00d/limine_history/initramfs-linux-omarchy" us
+  initramfs "$work/root/boot/f00d/linux-collie/initramfs-linux-collie" "$1"
+  initramfs "$work/root/boot/f00d/limine_history/initramfs-linux-collie" us
   cat >"$work/root/boot/limine.conf" <<'EOF'
 /+Collie
 comment: Collie
-  //linux-omarchy
-  comment: kernel-id=linux-omarchy
+  //linux-collie
+  comment: kernel-id=linux-collie
   protocol: linux
-  path: boot():/f00d/linux-omarchy/vmlinuz-linux-omarchy#abcd
-  module_path: boot():/f00d/linux-omarchy/initramfs-linux-omarchy#abcd
+  path: boot():/f00d/linux-collie/vmlinuz-linux-collie#abcd
+  module_path: boot():/f00d/linux-collie/initramfs-linux-collie#abcd
   cmdline: root=UUID=test rw
      //Snapshots
      ///1 | 2026-10-01 00:00:00
-     ////linux-omarchy
+     ////linux-collie
      protocol: linux
-     path: boot():/f00d/limine_history/vmlinuz-linux-omarchy#abcd
-     module_path: boot():/f00d/limine_history/initramfs-linux-omarchy#abcd
+     path: boot():/f00d/limine_history/vmlinuz-linux-collie#abcd
+     module_path: boot():/f00d/limine_history/initramfs-linux-collie#abcd
      cmdline: root=UUID=test rw rootflags=subvol=/@/.snapshots/1/snapshot
 EOF
 }
@@ -87,7 +87,7 @@ verify() { # firmware: run the scenario's checks, the failures into $FAILURES
 }
 
 rm -rf "$work/root"
-initramfs "$work/root/boot/EFI/Linux/collie_linux-omarchy.efi" uk
+initramfs "$work/root/boot/EFI/Linux/collie_linux-collie.efi" uk
 verify uefi
 ((FAILURES == 0)) || fail "a UEFI install with the layout in its UKI failed: $(grep 'not ok' "$work/out")"
 echo "ok - a UEFI install is checked in its UKI"

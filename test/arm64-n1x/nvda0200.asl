@@ -4,7 +4,7 @@
  * NVDA0200, MediaTek MT8901 IP on the N1x's CPU side.
  *
  * It has no resources. On an N1x they are its registers and its interrupt;
- * here there are none, so linux-omarchy's i2c-mt65xx, which binds NVDA0200,
+ * here there are none, so linux-collie's i2c-mt65xx, which binds NVDA0200,
  * finds no register window and gives up before it reads or writes anything.
  */
 DefinitionBlock ("", "SSDT", 2, "OMACOM", "N1X", 1)

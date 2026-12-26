@@ -23,7 +23,7 @@ ROOT_CMDLINE = (
     "zswap.enabled=0 rootflags=subvol=@ rw rootfstype=btrfs"
 )
 PLAIN_ROOT_CMDLINE = "root=PARTUUID=f073914b-b386-4b56-b181-61ea375509ee zswap.enabled=0 rootflags=subvol=@ rw rootfstype=btrfs"
-KERNEL = "linux-omarchy"
+KERNEL = "linux-collie"
 RESCUE_CMDLINE = (
     f"{ROOT_CMDLINE} console=tty0 acpi=nospcr plymouth.enable=0 nomodeset "
     "systemd.unit=multi-user.target fbcon=map:0 loglevel=7"
@@ -34,15 +34,15 @@ NORMAL_CMDLINE = (
 )
 
 
-# Shaped like the limine.conf limine-entry-tool writes for linux-omarchy with
+# Shaped like the limine.conf limine-entry-tool writes for linux-collie with
 # its fallback UKI as the rescue entry.
 def limine_conf(rescue_cmdline=RESCUE_CMDLINE, normal_cmdline=NORMAL_CMDLINE, rescue=True):
     rescue_entry = f"""\
-  //linux-omarchy-fallback
+  //linux-collie-fallback
   comment: Kernel version: 7.2.8-8-collie
-  comment: kernel-id=linux-omarchy-fallback
+  comment: kernel-id=linux-collie-fallback
   protocol: efi
-  path: boot():/EFI/Linux/collie_linux-omarchy-fallback.efi#5187fcdd
+  path: boot():/EFI/Linux/collie_linux-collie-fallback.efi#5187fcdd
   cmdline: {rescue_cmdline}
 """ if rescue else ""
     return f"""\
@@ -51,11 +51,11 @@ default_entry: 2
 
 /+Collie
 comment: Collie
-  //linux-omarchy
+  //linux-collie
   comment: Kernel version: 7.2.8-8-collie
-  comment: kernel-id=linux-omarchy
+  comment: kernel-id=linux-collie
   protocol: efi
-  path: boot():/EFI/Linux/collie_linux-omarchy.efi#1ebecba8
+  path: boot():/EFI/Linux/collie_linux-collie.efi#1ebecba8
   cmdline: {normal_cmdline}
 {rescue_entry}
 /EFI fallback
@@ -113,7 +113,7 @@ class ConfiguratorMirrorsTest(unittest.TestCase):
         configurator = (ROOT / "configs/airootfs/root/configurator").read_text()
         block = re.search(r"^if \[\[ \$iso_arch == aarch64 \]\]; then\n  limine_efi_binary=.*?^fi$", configurator, re.M | re.S)
         self.assertIsNotNone(block)
-        for arch, first_url in [("aarch64", "https://arm-mirror.omarchy.org/$arch/$repo"),
+        for arch, first_url in [("aarch64", "https://cpkgs.embie.tech/alarm/$arch/$repo"),
                                 ("x86_64", "https://geo.mirror.pkgbuild.com/$repo/os/$arch")]:
             with self.subTest(arch=arch):
                 script = (f"iso_arch={arch}\n" + block.group()
@@ -135,7 +135,7 @@ class N1xLimineContractTest(unittest.TestCase):
         self.validate(limine_conf(normal_cmdline=ROOT_CMDLINE), "")
 
     def test_entry_without_panel_console_fails(self):
-        with self.assertRaisesRegex(RuntimeError, "linux-omarchy lacks console=tty0"):
+        with self.assertRaisesRegex(RuntimeError, "linux-collie lacks console=tty0"):
             self.validate(limine_conf(normal_cmdline=f"quiet splash acpi=nospcr {ROOT_CMDLINE}"), "n1x")
 
     def test_entry_without_nospcr_fails(self):
@@ -147,7 +147,7 @@ class N1xLimineContractTest(unittest.TestCase):
             self.validate(limine_conf(normal_cmdline=f"console=tty0,115200 acpi=nospcr {ROOT_CMDLINE}"), "n1x")
 
     def test_missing_rescue_entry_fails(self):
-        with self.assertRaisesRegex(RuntimeError, "no linux-omarchy-fallback rescue entry"):
+        with self.assertRaisesRegex(RuntimeError, "no linux-collie-fallback rescue entry"):
             self.validate(limine_conf(rescue=False), "n1x")
 
     # The 2026-09-03 failure: the rescue entry carried the normal cmdline, so

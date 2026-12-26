@@ -17,12 +17,12 @@
 #
 # Env: TIMEOUT (seconds for install and first boot, default 1500), SMP (8),
 #      MEM (12G), MACHINE (virt with ACPI; test/arm64-live-boot says why the GIC
-#      is set as it is), KERNEL (linux-omarchy),
+#      is set as it is), KERNEL (linux-collie),
 #      PLATFORM (aarch64-n1x: the VM's firmware carries what Collie reads
 #      from an NVIDIA N1x's, test/arm64-n1x, so Collie's own detector names
 #      the machine one and installs and sets it up as one),
 #      MIRROR (where the installed system gets Arch Linux ARM's packages:
-#      Collie's own mirror of them).
+#      Collie's relay of them).
 set -euo pipefail
 [[ $# -eq 2 ]] || { sed -n '2,22p' "$0" >&2; exit 2; }
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -68,7 +68,7 @@ eval "$(grep -E '^[A-Z_]+="\$\{COLLIE_INTEGRATION_[A-Z_]+:-[^}]*\}"$' "$ROOT/tes
 ISO=$iso detect_packages
 build_cidata
 answers=$state/cidata/user_configuration.json
-jq --arg kernel "${KERNEL:-linux-omarchy}" --arg mirror "${MIRROR:-https://arm-mirror.omarchy.org/\$arch/\$repo}" '
+jq --arg kernel "${KERNEL:-linux-collie}" --arg mirror "${MIRROR:-https://cpkgs.embie.tech/alarm/\$arch/\$repo}" '
   .collie_install.boot.efi_binary = "limine_aa64.efi"
   | .collie_install.storage.kernel = $kernel
   | .kernels = [$kernel]
@@ -177,7 +177,7 @@ check() { # description, then a command run in the guest that must succeed
   check "no unit failed" '[ -z "$(systemctl --failed --no-legend)" ]'
   check "the desktop is up: Niri is running" 'for i in $(seq 1 60); do pgrep -x niri && exit 0; sleep 1; done; exit 1'
   check "it runs the kernel it was told to install" \
-    "pacman -Qo /usr/lib/modules/\$(uname -r) | grep -q ' ${KERNEL:-linux-omarchy} '"
+    "pacman -Qo /usr/lib/modules/\$(uname -r) | grep -q ' ${KERNEL:-linux-collie} '"
   check "the user can use sudo" "echo $GUEST_PASSWORD | sudo -S -p '' true"
   check "it booted through Limine's unified kernel image" \
     "echo $GUEST_PASSWORD | sudo -S -p '' sh -c 'ls /boot/EFI/Linux/collie_*.efi'"

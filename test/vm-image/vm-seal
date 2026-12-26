@@ -65,8 +65,8 @@ done
 ssh_vm 'timeout 180 systemctl is-system-running --wait >/dev/null 2>&1 || true'
 
 mkdir -p "$out"
-# The kernel that is running: edge installs linux-omarchy-bore where stable
-# installs linux-omarchy, and the boot entry, not the UKI, may hold the
+# The kernel that is running: edge installs linux-collie-bore where stable
+# installs linux-collie, and the boot entry, not the UKI, may hold the
 # command line.
 kernel=$(ssh_vm 'cat "/usr/lib/modules/$(uname -r)/pkgbase"')
 root "cat /boot/EFI/Linux/collie_$kernel.efi" >"$state/uki.efi"

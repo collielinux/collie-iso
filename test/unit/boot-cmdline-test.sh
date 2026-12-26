@@ -48,7 +48,7 @@ if grep -rqE '^[^#]*cms_verify' configs/syslinux configs/grub; then
 fi
 
 # The live initramfs unpacks into the kernel's rootfs tmpfs, which mounts with
-# half of RAM unless initramfs_options says otherwise: linux-omarchy's unpacks
+# half of RAM unless initramfs_options says otherwise: linux-collie's unpacks
 # to 149 MB, more than the 146 MB that leaves at 512 MB, and the boot falls
 # into a rescue shell behind the splash ("Initramfs unpacking failed").
 fail=0

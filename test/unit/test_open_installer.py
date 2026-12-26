@@ -46,7 +46,7 @@ class Installer:
 
 class Config:
     disk_config = object()
-    kernels = ["linux-omarchy"]
+    kernels = ["linux-collie"]
 
 
 class OpenInstallerTest(unittest.TestCase):

@@ -5,11 +5,7 @@ set -e
 COLLIE_ISO_REF="${COLLIE_ISO_REF:-main}"
 COLLIE_MIRROR="${COLLIE_MIRROR:-stable}"
 COLLIE_ARCH="${COLLIE_ARCH:-x86_64}"
-if [[ $COLLIE_ARCH == aarch64 ]]; then
-  COLLIE_KERNEL="${COLLIE_KERNEL:-linux-omarchy}"
-else
-  COLLIE_KERNEL="${COLLIE_KERNEL:-linux-collie}"
-fi
+COLLIE_KERNEL="${COLLIE_KERNEL:-linux-collie}"
 # profiledef.sh reads both in the mkarchiso environment.
 export COLLIE_ARCH COLLIE_KERNEL
 
@@ -20,7 +16,7 @@ source /builder/grub-platform.sh
 
 # The online pacman configuration drives every package download below: one per
 # architecture and channel. On aarch64 it points at Collie's aarch64
-# repository and its mirror of Arch Linux ARM in the build's channel, and at a
+# repository for the build's channel and its relay of Arch Linux ARM, and at a
 # package bundle mounted at /packages first when there is one.
 case "$COLLIE_ARCH" in
   x86_64)
@@ -29,8 +25,8 @@ case "$COLLIE_ARCH" in
   aarch64)
     online_pacman_conf="/configs/pacman-online-aarch64-${COLLIE_MIRROR}.conf"
     # One image serves every board, on one kernel.
-    if [[ $COLLIE_KERNEL != linux-omarchy ]]; then
-      echo "ERROR: aarch64 builds boot linux-omarchy (got '$COLLIE_KERNEL')" >&2
+    if [[ $COLLIE_KERNEL != linux-collie ]]; then
+      echo "ERROR: aarch64 builds boot linux-collie (got '$COLLIE_KERNEL')" >&2
       exit 1
     fi
     if [[ -d /packages && ! -f /packages/SHA256SUMS ]]; then
@@ -87,12 +83,12 @@ fi
 # Packages installed into the Arch container used to build the ISO.
 pacman-key --init
 # The [core] server of an online configuration, which the build container
-# installs its own tools from: Arch's nearest mirror, or the build channel's
-# mirror of Arch Linux ARM.
+# installs its own tools from: Arch's nearest mirror, or Collie's relay of
+# Arch Linux ARM's server.
 channel_core_server() {
   local server
   server=$(awk '/^\[core\]$/ { getline server; print server; exit }' "$1")
-  if [[ $server != "Server = https://geo.mirror.pkgbuild.com/"* && $server != "Server = https://arm-"*"mirror.omarchy.org/"* ]]; then
+  if [[ $server != "Server = https://geo.mirror.pkgbuild.com/"* && $server != "Server = https://cpkgs.embie.tech/alarm/"* ]]; then
     echo "ERROR: no known mirror for [core] in $1" >&2
     return 1
   fi
@@ -127,7 +123,7 @@ if [[ $COLLIE_ARCH == aarch64 ]]; then
   fi
 
   # The container image arrives pointed at Arch Linux ARM's own mirrors. Its
-  # packages come from the same place the ISO's do: Collie's mirror of them.
+  # packages come from the same place the ISO's do: Collie's relay of them.
   channel_core_server "$online_pacman_conf" >/etc/pacman.d/mirrorlist || exit 1
   pacman --noconfirm -Sy archlinuxarm-keyring
   pacman-key --populate archlinuxarm

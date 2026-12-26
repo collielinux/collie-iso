@@ -86,7 +86,7 @@ jobs:
           fetch collie-pkgs collie-pkgs
 
       # A pull request's or merge's ISO is an edge one; on aarch64 that runs
-      # linux-omarchy, the one kernel for every aarch64 board. A run by hand
+      # linux-collie, the one kernel for every aarch64 board. A run by hand
       # builds both from the channel it names.
       - name: Build the ISO
         env:

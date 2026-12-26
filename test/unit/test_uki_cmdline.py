@@ -118,12 +118,12 @@ class EmbedBeforeTheHashTest(unittest.TestCase):
             "etc/default/limine": f'ESP_PATH="/boot"\nCUSTOM_UKI_NAME="collie"\nKERNEL_CMDLINE[default]+="{self.CMDLINE}"\n',
             "etc/snapper/configs/root": "",
             "boot/limine.conf": "/+Collie\n",
-            "var/lib/collie-iso/prebuilt-uki.kernel": "linux-omarchy\n",
+            "var/lib/collie-iso/prebuilt-uki.kernel": "linux-collie\n",
         }.items():
             (target / path).parent.mkdir(parents=True, exist_ok=True)
             (target / path).write_text(text)
         (target / "var/lib/collie-iso/prebuilt-uki.efi").write_bytes(with_room())
-        esp_uki = target / "boot/EFI/Linux/collie_linux-omarchy.efi"
+        esp_uki = target / "boot/EFI/Linux/collie_linux-collie.efi"
 
         hashed = []
 
@@ -132,7 +132,7 @@ class EmbedBeforeTheHashTest(unittest.TestCase):
                 hashed.append(esp_uki.read_bytes())
             return types.SimpleNamespace(returncode=0, stdout="", stderr="")
 
-        ctx = types.SimpleNamespace(target=target, user_configuration={"kernels": ["linux-omarchy"]})
+        ctx = types.SimpleNamespace(target=target, user_configuration={"kernels": ["linux-collie"]})
         firmware = types.SimpleNamespace(has_uefi=lambda: True)
         with mock.patch.object(phases_impl.subprocess, "run", run), \
              mock.patch.object(phases_impl, "arch", firmware), \
@@ -155,7 +155,7 @@ class PrebuiltUkiNameTest(unittest.TestCase):
             "etc/default/limine": 'ESP_PATH="/boot"\nCUSTOM_UKI_NAME="custom"\nKERNEL_CMDLINE[default]+="root=UUID=x rw"\n',
             "etc/snapper/configs/root": "",
             "boot/limine.conf": "/+Collie\n",
-            "var/lib/collie-iso/prebuilt-uki.kernel": "linux-omarchy\n",
+            "var/lib/collie-iso/prebuilt-uki.kernel": "linux-collie\n",
         }.items():
             (target / path).parent.mkdir(parents=True, exist_ok=True)
             (target / path).write_text(text)
@@ -168,7 +168,7 @@ class PrebuiltUkiNameTest(unittest.TestCase):
                 registered.append(cmd[cmd.index("--add-uki") + 2])
             return types.SimpleNamespace(returncode=0, stdout="", stderr="")
 
-        ctx = types.SimpleNamespace(target=target, user_configuration={"kernels": ["linux-omarchy"]})
+        ctx = types.SimpleNamespace(target=target, user_configuration={"kernels": ["linux-collie"]})
         firmware = types.SimpleNamespace(has_uefi=lambda: True)
         with mock.patch.object(phases_impl.subprocess, "run", run), \
              mock.patch.object(phases_impl, "arch", firmware), \
@@ -176,9 +176,9 @@ class PrebuiltUkiNameTest(unittest.TestCase):
              mock.patch.object(phases_impl, "_is_apple_t2_hardware", lambda: False):
             phases_impl.finalize_limine_boot(ctx)
 
-        self.assertTrue((target / "boot/EFI/Linux/custom_linux-omarchy.efi").is_file())
-        self.assertFalse((target / "boot/EFI/Linux/collie_linux-omarchy.efi").exists())
-        self.assertEqual(registered, ["/boot/EFI/Linux/custom_linux-omarchy.efi"])
+        self.assertTrue((target / "boot/EFI/Linux/custom_linux-collie.efi").is_file())
+        self.assertFalse((target / "boot/EFI/Linux/collie_linux-collie.efi").exists())
+        self.assertEqual(registered, ["/boot/EFI/Linux/custom_linux-collie.efi"])
 
     def test_without_a_valid_name_the_machine_id_names_it(self):
         target = Path(self.enterContext(tempfile.TemporaryDirectory()))

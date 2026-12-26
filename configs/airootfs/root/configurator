@@ -533,7 +533,7 @@ if [[ $iso_arch == aarch64 && ! -s /root/collie_kernel ]]; then
 fi
 
 # T2 Macs need their own kernel for keyboard/wifi drivers. aarch64 images are
-# built for one platform kernel (linux-omarchy today), recorded by the
+# built for one platform kernel (linux-collie today), recorded by the
 # build, and nothing else boots.
 iso_kernel=$(cat /root/collie_kernel 2>/dev/null || true)
 detect_kernel() {
@@ -551,7 +551,7 @@ detect_kernel() {
 # a variable's value: $repo/$arch stay literal here without backslashes.
 if [[ $iso_arch == aarch64 ]]; then
   limine_efi_binary="limine_aa64.efi"
-  archinstall_custom_servers='            {"url": "https://arm-mirror.omarchy.org/$arch/$repo"}'
+  archinstall_custom_servers='            {"url": "https://cpkgs.embie.tech/alarm/$arch/$repo"}'
 else
   limine_efi_binary="limine_x64.efi"
   archinstall_custom_servers='            {"url": "https://geo.mirror.pkgbuild.com/$repo/os/$arch"},

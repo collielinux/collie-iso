@@ -74,7 +74,7 @@ mkdir -p "$tmp/release"
 echo "an edge iso" >"$tmp/release/collie-2026.10.09-x86_64-edge.iso"
 sealed "$tmp/sealed-edge"
 printf '%s\n' "collie-desktop-dev 4.0.0.r6818.gc352b62-2" "collie-desktop-dev 4.0.0.r6818.gc352b62-2" \
-  "/usr/lib/modules/7.2.8-5-omarchy-bore/pkgbase is owned by linux-omarchy-bore 7.2.8-5" "7.2.8-5-omarchy-bore" >"$tmp/edge-packages"
+  "/usr/lib/modules/7.2.8-5-omarchy-bore/pkgbase is owned by linux-collie-bore 7.2.8-5" "7.2.8-5-omarchy-bore" >"$tmp/edge-packages"
 "$layout" edge 2026.10.09.431 edge/2026.10.09.431 "$tmp/release/collie-2026.10.09-x86_64-edge.iso" \
   "$tmp/sealed-edge" "$tmp/edge-packages" "$tmp/out" >/dev/null
 json=$tmp/out/edge/latest.json
@@ -115,7 +115,7 @@ equal "edge: the version read from the ISO's name" "${BASH_REMATCH[0]}" "2026.10
 rm -rf "$tmp/out"
 echo "a released iso" >"$tmp/release/collie-4.0.4.iso"
 sealed "$tmp/sealed-stable"
-printf '%s\n' "collie-desktop 4.0.4-1" "/usr/lib/modules/7.2.5-3-omarchy/pkgbase is owned by linux-omarchy 7.2.5-3" "7.2.5-3-omarchy" >"$tmp/stable-packages"
+printf '%s\n' "collie-desktop 4.0.4-1" "/usr/lib/modules/7.2.5-3-omarchy/pkgbase is owned by linux-collie 7.2.5-3" "7.2.5-3-omarchy" >"$tmp/stable-packages"
 "$layout" stable 4.0.4 stable/4.0.4/431 "$tmp/release/collie-4.0.4.iso" "$tmp/sealed-stable" "$tmp/stable-packages" "$tmp/out" >/dev/null
 json=$tmp/out/stable/latest.json
 equal "stable: no ISO is published" "$(find "$tmp/out" -name '*.iso*' | wc -l)" "0"
