@@ -398,6 +398,22 @@ printf '%s\n' "${arch_packages[@]}" >> "$live_packages_file"
 # Anchored so linux-omarchy, linux-t2 and linux-firmware are untouched.
 sed -i -E '/^(linux|broadcom-wl)$/d' "$live_packages_file"
 
+# A net-install ISO is a download, so it leaves out what releng carries for
+# rescuing other systems and the installer never runs. Disk, boot, network card,
+# USB tethering and accessibility tools stay.
+if [[ -n ${COLLIE_NET_URL:-} ]]; then
+  net_excludes=(
+    b43-fwcutter bcachefs-tools bind clonezilla darkhttpd ddrescue fsarchiver gpart hyperv irssi jfsutils
+    ldns lftp linux-atm lynx man-db man-pages mc modemmanager ndisc6 nfs-utils nilfs-utils nmap open-iscsi
+    open-vm-tools openconnect openpgp-card-tools openvpn partclone partimage ppp pptpclient reflector
+    sequoia-sq tcpdump testdisk udftools virtualbox-guest-utils-nox vpnc wvdial xl2tpd
+  )
+  grep -vxF -f <(printf '%s\n' "${net_excludes[@]}") "$live_packages_file" >"$live_packages_file.net"
+  mv "$live_packages_file.net" "$live_packages_file"
+  # The configurator finds a T2 Mac with lspci, which only came along with others.
+  echo pciutils >>"$live_packages_file"
+fi
+
 # Build the offline mirror: everything pacstrap might want during the target
 # install. With --local-source, the collie* packages we just built are
 # already in the mirror and we filter them out below. Without it, pacman -Syw
