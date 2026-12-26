@@ -67,13 +67,13 @@ niri_reports() {
   ssh_session "niri msg --json $1 | jq -e '$2'"
 }
 
-# Terminals name themselves foot or org.codeberg.dnkl.foot.
-foot_windows() {
-  niri_reports windows "[.[] | select(.app_id // \"\" | test(\"(^|[.])foot\$\"))] | length == $1"
+# The terminal is Ghostty, Collie's default, or Foot (foot or org.codeberg.dnkl.foot).
+terminal_windows() {
+  niri_reports windows "[.[] | select(.app_id // \"\" | test(\"(^|[.])(foot|ghostty)\$\"))] | length == $1"
 }
 
-focused_foot() {
-  niri_reports windows "any(.[]; .is_focused and (.app_id // \"\" | test(\"(^|[.])foot\$\")) and ($1))"
+focused_terminal() {
+  niri_reports windows "any(.[]; .is_focused and (.app_id // \"\" | test(\"(^|[.])(foot|ghostty)\$\")) and ($1))"
 }
 
 focused_workspace() {
@@ -82,11 +82,11 @@ focused_workspace() {
 
 # The tiled terminals share the screen: <count> of them, each as wide as the
 # output divided by that, less the gaps.
-foot_shares_screen() {
+terminals_share_screen() {
   local output_width
   output_width=$(ssh_session "niri msg --json focused-output | jq '.logical.width'") || return 1
   [[ $output_width =~ ^[0-9]+$ ]] || return 1
-  niri_reports windows "[.[] | select((.app_id // \"\" | test(\"(^|[.])foot\$\")) and (.is_floating | not))
+  niri_reports windows "[.[] | select((.app_id // \"\" | test(\"(^|[.])(foot|ghostty)\$\")) and (.is_floating | not))
     | .layout.tile_size[0] * $1 / $output_width] | length == $1 and all(.[]; . > 0.9 and . <= 1)"
 }
 
@@ -94,8 +94,8 @@ guest_layer_present() {
   niri_reports layers "any(.[]; .namespace == \"$1\")"
 }
 
-foot_on_workspace_2() {
-  focused_workspace 2 && focused_foot true
+terminal_on_workspace_2() {
+  focused_workspace 2 && focused_terminal true
 }
 
 guest_layer_absent() {
@@ -118,7 +118,7 @@ cleanup_shortcut_state() {
   close_shortcut_surfaces
   ssh_session 'while read -r id; do
     niri msg action close-window --id "$id" >/dev/null 2>&1 || true
-  done < <(niri msg --json windows | jq -r '\''.[] | select(.app_id // "" | test("(^|[.])foot$")) | .id'\'')
+  done < <(niri msg --json windows | jq -r '\''.[] | select(.app_id // "" | test("(^|[.])(foot|ghostty)$")) | .id'\'')
   niri msg action focus-workspace 1 >/dev/null 2>&1 || true' >/dev/null 2>&1 || true
 }
 
@@ -146,24 +146,24 @@ verify_desktop_shortcuts() {
 
   press meta_l-ret
   if ! wait_for_guest_state "terminal shortcut opens a window" 30 \
-    foot_windows 1; then
+    terminal_windows 1; then
     capture_console "failure-shortcut-terminal-open"
     return 1
   fi
-  wait_for_guest_state "a lone window takes the whole screen" 15 foot_shares_screen 1 || capture_console "failure-window-fit-1"
+  wait_for_guest_state "a lone window takes the whole screen" 15 terminals_share_screen 1 || capture_console "failure-window-fit-1"
 
   press meta_l-ret
   if ! wait_for_guest_state "terminal shortcut opens a second window" 30 \
-    foot_windows 2; then
+    terminal_windows 2; then
     capture_console "failure-shortcut-terminal-second-window"
     return 1
   fi
-  wait_for_guest_state "two windows share the screen" 15 foot_shares_screen 2 || capture_console "failure-window-fit-2"
+  wait_for_guest_state "two windows share the screen" 15 terminals_share_screen 2 || capture_console "failure-window-fit-2"
   capture_console "success-shortcut-desktop-01-two-tiled-terminals"
 
   press meta_l-t
   if ! wait_for_guest_state "floating shortcut floats the active window" 15 \
-    focused_foot ".is_floating"; then
+    focused_terminal ".is_floating"; then
     capture_console "failure-shortcut-window-float"
     return 1
   fi
@@ -171,14 +171,14 @@ verify_desktop_shortcuts() {
 
   press meta_l-t
   if ! wait_for_guest_state "floating shortcut returns the window to tiling" 15 \
-    focused_foot ".is_floating | not"; then
+    focused_terminal ".is_floating | not"; then
     capture_console "failure-shortcut-window-retile"
     return 1
   fi
 
   press meta_l-shift-2
   if ! wait_for_guest_state "move shortcut follows the window to workspace 2" 15 \
-    foot_on_workspace_2; then
+    terminal_on_workspace_2; then
     capture_console "failure-shortcut-window-workspace-2"
     return 1
   fi
@@ -194,7 +194,7 @@ verify_desktop_shortcuts() {
 
   press meta_l-w
   if ! wait_for_guest_state "close shortcut closes the workspace 1 terminal" 15 \
-    foot_windows 1; then
+    terminal_windows 1; then
     capture_console "failure-shortcut-close-workspace-1"
     return 1
   fi
@@ -203,13 +203,13 @@ verify_desktop_shortcuts() {
   # workspace 2 is renumbered: look for its terminal, not its number.
   press meta_l-2
   if ! wait_for_guest_state "workspace shortcut visits workspace 2" 15 \
-    focused_foot true; then
+    focused_terminal true; then
     capture_console "failure-shortcut-visit-workspace-2"
     return 1
   fi
   press meta_l-w
   if ! wait_for_guest_state "close shortcut closes the workspace 2 terminal" 15 \
-    foot_windows 0; then
+    terminal_windows 0; then
     capture_console "failure-shortcut-close-workspace-2"
     return 1
   fi
