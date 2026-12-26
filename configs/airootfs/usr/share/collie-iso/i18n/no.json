@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Siste logglinjer fra målsystemet:",
   "failure.help": "Få hjelp på %1",
   "failure.menu": "Hva vil du gjøre?",
-  "failure.upload": "Last opp logg til support",
   "failure.viewLog": "Vis hele loggen",
   "failure.shell": "Gå til skall",
   "failure.reboot": "Start på nytt",
   "failure.powerOff": "Slå av",
-  "failure.pressEnter": "Trykk Enter for å fortsette…",
-  "failure.noUploader": "Ingen loggopplaster er tilgjengelig her.",
-  "failure.installLog": "Installasjonslogg: %1",
-  "failure.targetLog": "Mållogg: %1"
+  "failure.pressEnter": "Trykk Enter for å fortsette…"
 }

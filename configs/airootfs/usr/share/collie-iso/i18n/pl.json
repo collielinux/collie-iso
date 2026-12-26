@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Ostatnie wiersze dziennika systemu docelowego:",
   "failure.help": "Pomoc znajdziesz na %1",
   "failure.menu": "Co chcesz zrobić?",
-  "failure.upload": "Wyślij dziennik do pomocy",
   "failure.viewLog": "Pokaż cały dziennik",
   "failure.shell": "Przejdź do powłoki",
   "failure.reboot": "Uruchom ponownie",
   "failure.powerOff": "Wyłącz",
-  "failure.pressEnter": "Naciśnij Enter, aby kontynuować…",
-  "failure.noUploader": "W tym środowisku nie ma narzędzia do wysyłania dziennika.",
-  "failure.installLog": "Dziennik instalacji: %1",
-  "failure.targetLog": "Dziennik systemu docelowego: %1"
+  "failure.pressEnter": "Naciśnij Enter, aby kontynuować…"
 }

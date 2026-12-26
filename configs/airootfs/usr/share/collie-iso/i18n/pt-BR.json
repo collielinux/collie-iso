@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Últimas linhas do log de destino:",
   "failure.help": "Peça ajuda em %1",
   "failure.menu": "O que você quer fazer?",
-  "failure.upload": "Enviar log para o suporte",
   "failure.viewLog": "Ver log completo",
   "failure.shell": "Abrir um shell",
   "failure.reboot": "Reiniciar",
   "failure.powerOff": "Desligar",
-  "failure.pressEnter": "Pressione Enter para continuar…",
-  "failure.noUploader": "Nenhuma ferramenta de envio de log disponível aqui.",
-  "failure.installLog": "Log da instalação: %1",
-  "failure.targetLog": "Log de destino: %1"
+  "failure.pressEnter": "Pressione Enter para continuar…"
 }

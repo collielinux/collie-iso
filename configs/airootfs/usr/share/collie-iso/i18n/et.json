@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Sihtsüsteemi viimased logiread:",
   "failure.help": "Abi saad aadressilt %1",
   "failure.menu": "Mida soovid teha?",
-  "failure.upload": "Laadi logi toele üles",
   "failure.viewLog": "Vaata kogu logi",
   "failure.shell": "Mine käsureale",
   "failure.reboot": "Taaskäivita",
   "failure.powerOff": "Lülita välja",
-  "failure.pressEnter": "Jätkamiseks vajuta Enter…",
-  "failure.noUploader": "Logi üleslaadijat siin keskkonnas pole.",
-  "failure.installLog": "Paigalduslogi: %1",
-  "failure.targetLog": "Sihtsüsteemi logi: %1"
+  "failure.pressEnter": "Jätkamiseks vajuta Enter…"
 }

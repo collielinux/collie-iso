@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Останні рядки журналу нової системи:",
   "failure.help": "Допомога: %1",
   "failure.menu": "Що ви хочете зробити?",
-  "failure.upload": "Надіслати журнал у підтримку",
   "failure.viewLog": "Відкрити весь журнал",
   "failure.shell": "Перейти до командного рядка",
   "failure.reboot": "Перезавантажити",
   "failure.powerOff": "Вимкнути",
-  "failure.pressEnter": "Натисніть Enter, щоб продовжити…",
-  "failure.noUploader": "Надсилання журналу тут недоступне.",
-  "failure.installLog": "Журнал встановлення: %1",
-  "failure.targetLog": "Журнал нової системи: %1"
+  "failure.pressEnter": "Натисніть Enter, щоб продовжити…"
 }

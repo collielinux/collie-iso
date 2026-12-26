@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Baris log target terakhir:",
   "failure.help": "Dapatkan bantuan di %1",
   "failure.menu": "Apa yang ingin Anda lakukan?",
-  "failure.upload": "Unggah log untuk dukungan",
   "failure.viewLog": "Lihat log lengkap",
   "failure.shell": "Masuk ke shell",
   "failure.reboot": "Mulai ulang",
   "failure.powerOff": "Matikan",
-  "failure.pressEnter": "Tekan Enter untuk melanjutkan…",
-  "failure.noUploader": "Tidak ada pengunggah log di lingkungan ini.",
-  "failure.installLog": "Log pemasangan: %1",
-  "failure.targetLog": "Log target: %1"
+  "failure.pressEnter": "Tekan Enter untuk melanjutkan…"
 }

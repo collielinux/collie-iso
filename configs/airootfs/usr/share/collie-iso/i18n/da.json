@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Seneste loglinjer fra målsystemet:",
   "failure.help": "Få hjælp på %1",
   "failure.menu": "Hvad vil du gøre?",
-  "failure.upload": "Upload log til support",
   "failure.viewLog": "Vis hele loggen",
   "failure.shell": "Gå til shell",
   "failure.reboot": "Genstart",
   "failure.powerOff": "Sluk",
-  "failure.pressEnter": "Tryk Enter for at fortsætte…",
-  "failure.noUploader": "Der er ingen log-uploader i dette miljø.",
-  "failure.installLog": "Installationslog: %1",
-  "failure.targetLog": "Mållog: %1"
+  "failure.pressEnter": "Tryk Enter for at fortsætte…"
 }

@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Mga huling linya ng log ng bagong system:",
   "failure.help": "Humingi ng tulong sa %1",
   "failure.menu": "Ano ang gusto mong gawin?",
-  "failure.upload": "I-upload ang log para sa suporta",
   "failure.viewLog": "Tingnan ang buong log",
   "failure.shell": "Pumunta sa shell",
   "failure.reboot": "I-reboot",
   "failure.powerOff": "I-power off",
-  "failure.pressEnter": "Pindutin ang Enter para magpatuloy…",
-  "failure.noUploader": "Walang log uploader sa environment na ito.",
-  "failure.installLog": "Install log: %1",
-  "failure.targetLog": "Log ng bagong system: %1"
+  "failure.pressEnter": "Pindutin ang Enter para magpatuloy…"
 }

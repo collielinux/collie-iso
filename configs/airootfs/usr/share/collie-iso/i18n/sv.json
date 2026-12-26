@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Senaste loggraderna från målsystemet:",
   "failure.help": "Få hjälp på %1",
   "failure.menu": "Vad vill du göra?",
-  "failure.upload": "Ladda upp logg till support",
   "failure.viewLog": "Visa hela loggen",
   "failure.shell": "Gå till skal",
   "failure.reboot": "Starta om",
   "failure.powerOff": "Stäng av",
-  "failure.pressEnter": "Tryck Enter för att fortsätta…",
-  "failure.noUploader": "Ingen loggöverföring finns i den här miljön.",
-  "failure.installLog": "Installationslogg: %1",
-  "failure.targetLog": "Mållogg: %1"
+  "failure.pressEnter": "Tryck Enter för att fortsätta…"
 }

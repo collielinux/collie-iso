@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Τελευταίες γραμμές καταγραφής του νέου συστήματος:",
   "failure.help": "Βοήθεια στο %1",
   "failure.menu": "Τι θέλεις να κάνεις;",
-  "failure.upload": "Αποστολή καταγραφής για υποστήριξη",
   "failure.viewLog": "Πλήρης καταγραφή",
   "failure.shell": "Γραμμή εντολών",
   "failure.reboot": "Επανεκκίνηση",
   "failure.powerOff": "Τερματισμός",
-  "failure.pressEnter": "Πάτα Enter για συνέχεια…",
-  "failure.noUploader": "Δεν υπάρχει εργαλείο αποστολής καταγραφής εδώ.",
-  "failure.installLog": "Καταγραφή εγκατάστασης: %1",
-  "failure.targetLog": "Καταγραφή νέου συστήματος: %1"
+  "failure.pressEnter": "Πάτα Enter για συνέχεια…"
 }

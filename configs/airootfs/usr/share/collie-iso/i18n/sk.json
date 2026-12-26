@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Posledné riadky denníka cieľového systému:",
   "failure.help": "Pomoc nájdete na %1",
   "failure.menu": "Čo chcete urobiť?",
-  "failure.upload": "Odoslať denník podpore",
   "failure.viewLog": "Zobraziť celý denník",
   "failure.shell": "Prejsť do shellu",
   "failure.reboot": "Reštartovať",
   "failure.powerOff": "Vypnúť",
-  "failure.pressEnter": "Pokračujte stlačením Enter…",
-  "failure.noUploader": "V tomto prostredí nie je k dispozícii nástroj na odoslanie denníka.",
-  "failure.installLog": "Denník inštalácie: %1",
-  "failure.targetLog": "Denník cieľového systému: %1"
+  "failure.pressEnter": "Pokračujte stlačením Enter…"
 }

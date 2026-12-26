@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Paskutinės tikslinės sistemos žurnalo eilutės:",
   "failure.help": "Pagalba: %1",
   "failure.menu": "Ką norite daryti?",
-  "failure.upload": "Įkelti žurnalą pagalbai",
   "failure.viewLog": "Peržiūrėti visą žurnalą",
   "failure.shell": "Atverti apvalkalą",
   "failure.reboot": "Paleisti iš naujo",
   "failure.powerOff": "Išjungti",
-  "failure.pressEnter": "Paspauskite Enter, kad tęstumėte…",
-  "failure.noUploader": "Šioje aplinkoje nėra žurnalo įkėlimo įrankio.",
-  "failure.installLog": "Diegimo žurnalas: %1",
-  "failure.targetLog": "Tikslinės sistemos žurnalas: %1"
+  "failure.pressEnter": "Paspauskite Enter, kad tęstumėte…"
 }

@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Pēdējās mērķa žurnāla rindas:",
   "failure.help": "Palīdzība: %1",
   "failure.menu": "Ko vēlies darīt?",
-  "failure.upload": "Augšupielādēt žurnālu atbalstam",
   "failure.viewLog": "Skatīt visu žurnālu",
   "failure.shell": "Atvērt čaulu",
   "failure.reboot": "Restartēt",
   "failure.powerOff": "Izslēgt",
-  "failure.pressEnter": "Nospied Enter, lai turpinātu…",
-  "failure.noUploader": "Šajā vidē nav žurnāla augšupielādes rīka.",
-  "failure.installLog": "Instalēšanas žurnāls: %1",
-  "failure.targetLog": "Mērķa žurnāls: %1"
+  "failure.pressEnter": "Nospied Enter, lai turpinātu…"
 }

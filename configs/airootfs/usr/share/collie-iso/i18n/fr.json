@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Dernières lignes du journal cible :",
   "failure.help": "Obtenez de l'aide sur %1",
   "failure.menu": "Que voulez-vous faire ?",
-  "failure.upload": "Envoyer le journal au support",
   "failure.viewLog": "Voir le journal complet",
   "failure.shell": "Ouvrir un shell",
   "failure.reboot": "Redémarrer",
   "failure.powerOff": "Éteindre",
-  "failure.pressEnter": "Appuyez sur Entrée pour continuer…",
-  "failure.noUploader": "Aucun outil d'envoi de journal n'est disponible ici.",
-  "failure.installLog": "Journal d'installation : %1",
-  "failure.targetLog": "Journal cible : %1"
+  "failure.pressEnter": "Appuyez sur Entrée pour continuer…"
 }

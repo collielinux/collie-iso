@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Mistari ya mwisho ya kumbukumbu ya mfumo mpya:",
   "failure.help": "Pata msaada kwenye %1",
   "failure.menu": "Ungependa kufanya nini?",
-  "failure.upload": "Pakia kumbukumbu kwa msaada",
   "failure.viewLog": "Tazama kumbukumbu yote",
   "failure.shell": "Nenda kwenye shell",
   "failure.reboot": "Washa upya",
   "failure.powerOff": "Zima",
-  "failure.pressEnter": "Bonyeza Enter kuendelea…",
-  "failure.noUploader": "Hakuna kipakiaji cha kumbukumbu katika mazingira haya.",
-  "failure.installLog": "Kumbukumbu ya usakinishaji: %1",
-  "failure.targetLog": "Kumbukumbu ya mfumo mpya: %1"
+  "failure.pressEnter": "Bonyeza Enter kuendelea…"
 }

@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Laatste logregels van het doel:",
   "failure.help": "Hulp nodig? Ga naar %1",
   "failure.menu": "Wat wil je doen?",
-  "failure.upload": "Log uploaden voor hulp",
   "failure.viewLog": "Volledige log bekijken",
   "failure.shell": "Naar de shell",
   "failure.reboot": "Herstarten",
   "failure.powerOff": "Uitschakelen",
-  "failure.pressEnter": "Druk op Enter om door te gaan…",
-  "failure.noUploader": "Er is hier geen programma om de log te uploaden.",
-  "failure.installLog": "Installatielog: %1",
-  "failure.targetLog": "Doellog: %1"
+  "failure.pressEnter": "Druk op Enter om door te gaan…"
 }

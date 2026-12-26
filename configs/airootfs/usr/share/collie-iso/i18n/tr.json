@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Hedefin son günlük satırları:",
   "failure.help": "Yardım için: %1",
   "failure.menu": "Ne yapmak istersiniz?",
-  "failure.upload": "Destek için günlüğü yükle",
   "failure.viewLog": "Tüm günlüğü göster",
   "failure.shell": "Kabuğa geç",
   "failure.reboot": "Yeniden başlat",
   "failure.powerOff": "Kapat",
-  "failure.pressEnter": "Devam etmek için Enter'a basın…",
-  "failure.noUploader": "Bu ortamda günlük yükleyici yok.",
-  "failure.installLog": "Kurulum günlüğü: %1",
-  "failure.targetLog": "Hedef günlüğü: %1"
+  "failure.pressEnter": "Devam etmek için Enter'a basın…"
 }

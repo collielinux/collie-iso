@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Últimas linhas do registo de destino:",
   "failure.help": "Obtém ajuda em %1",
   "failure.menu": "O que queres fazer?",
-  "failure.upload": "Enviar registo ao suporte",
   "failure.viewLog": "Ver registo completo",
   "failure.shell": "Abrir uma shell",
   "failure.reboot": "Reiniciar",
   "failure.powerOff": "Desligar",
-  "failure.pressEnter": "Prime Enter para continuar…",
-  "failure.noUploader": "Não há nenhuma ferramenta de envio de registos disponível aqui.",
-  "failure.installLog": "Registo da instalação: %1",
-  "failure.targetLog": "Registo de destino: %1"
+  "failure.pressEnter": "Prime Enter para continuar…"
 }

@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Poslední řádky protokolu cílového systému:",
   "failure.help": "Pomoc najdete na %1",
   "failure.menu": "Co chcete udělat?",
-  "failure.upload": "Odeslat protokol podpoře",
   "failure.viewLog": "Zobrazit celý protokol",
   "failure.shell": "Přejít do shellu",
   "failure.reboot": "Restartovat",
   "failure.powerOff": "Vypnout",
-  "failure.pressEnter": "Pokračujte stisknutím Enter…",
-  "failure.noUploader": "V tomto prostředí není k dispozici nástroj pro odeslání protokolu.",
-  "failure.installLog": "Protokol instalace: %1",
-  "failure.targetLog": "Protokol cílového systému: %1"
+  "failure.pressEnter": "Pokračujte stisknutím Enter…"
 }

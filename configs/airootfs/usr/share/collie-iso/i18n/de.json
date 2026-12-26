@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Letzte Logzeilen des Zielsystems:",
   "failure.help": "Hilfe gibt es unter %1",
   "failure.menu": "Was möchtest du tun?",
-  "failure.upload": "Log an den Support senden",
   "failure.viewLog": "Ganzes Log anzeigen",
   "failure.shell": "Zur Shell wechseln",
   "failure.reboot": "Neu starten",
   "failure.powerOff": "Ausschalten",
-  "failure.pressEnter": "Drücke Enter, um fortzufahren…",
-  "failure.noUploader": "In dieser Umgebung gibt es kein Log-Upload-Tool.",
-  "failure.installLog": "Installationslog: %1",
-  "failure.targetLog": "Ziel-Log: %1"
+  "failure.pressEnter": "Drücke Enter, um fortzufahren…"
 }

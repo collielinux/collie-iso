@@ -97,13 +97,9 @@
   "failure.targetLogLines": "A célrendszer naplójának utolsó sorai:",
   "failure.help": "Segítség: %1",
   "failure.menu": "Mit szeretnél tenni?",
-  "failure.upload": "Napló feltöltése a támogatásnak",
   "failure.viewLog": "Teljes napló megtekintése",
   "failure.shell": "Kilépés a shellbe",
   "failure.reboot": "Újraindítás",
   "failure.powerOff": "Kikapcsolás",
-  "failure.pressEnter": "Nyomj Entert a folytatáshoz…",
-  "failure.noUploader": "Ebben a környezetben nincs naplófeltöltő.",
-  "failure.installLog": "Telepítési napló: %1",
-  "failure.targetLog": "Célrendszer naplója: %1"
+  "failure.pressEnter": "Nyomj Entert a folytatáshoz…"
 }

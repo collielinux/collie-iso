@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Last target log lines:",
   "failure.help": "Get help at %1",
   "failure.menu": "What would you like to do?",
-  "failure.upload": "Upload log for support",
   "failure.viewLog": "View full log",
   "failure.shell": "Drop to shell",
   "failure.reboot": "Reboot",
   "failure.powerOff": "Power off",
-  "failure.pressEnter": "Press Enter to continue…",
-  "failure.noUploader": "No log uploader is available in this environment.",
-  "failure.installLog": "Install log: %1",
-  "failure.targetLog": "Target log: %1"
+  "failure.pressEnter": "Press Enter to continue…"
 }

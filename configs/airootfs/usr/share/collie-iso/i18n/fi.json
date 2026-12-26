@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Kohdejärjestelmän viimeiset lokirivit:",
   "failure.help": "Apua saat osoitteesta %1",
   "failure.menu": "Mitä haluat tehdä?",
-  "failure.upload": "Lähetä loki tukeen",
   "failure.viewLog": "Näytä koko loki",
   "failure.shell": "Siirry komentoriville",
   "failure.reboot": "Käynnistä uudelleen",
   "failure.powerOff": "Sammuta",
-  "failure.pressEnter": "Jatka painamalla Enter…",
-  "failure.noUploader": "Lokin lähetystyökalua ei ole saatavilla.",
-  "failure.installLog": "Asennusloki: %1",
-  "failure.targetLog": "Kohteen loki: %1"
+  "failure.pressEnter": "Jatka painamalla Enter…"
 }

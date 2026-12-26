@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Línte deireanacha loga an sprioc-chórais:",
   "failure.help": "Faigh cabhair ag %1",
   "failure.menu": "Cad ba mhaith leat a dhéanamh?",
-  "failure.upload": "Uaslódáil an loga don tacaíocht",
   "failure.viewLog": "Féach ar an loga iomlán",
   "failure.shell": "Oscail blaosc",
   "failure.reboot": "Atosaigh",
   "failure.powerOff": "Múch",
-  "failure.pressEnter": "Brúigh Enter chun leanúint ar aghaidh…",
-  "failure.noUploader": "Níl aon uaslódálaí loga ar fáil anseo.",
-  "failure.installLog": "Loga suiteála: %1",
-  "failure.targetLog": "Loga an sprioc-chórais: %1"
+  "failure.pressEnter": "Brúigh Enter chun leanúint ar aghaidh…"
 }

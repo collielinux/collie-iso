@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Ultime righe del log di destinazione:",
   "failure.help": "Chiedi aiuto su %1",
   "failure.menu": "Cosa vuoi fare?",
-  "failure.upload": "Invia il log al supporto",
   "failure.viewLog": "Mostra il log completo",
   "failure.shell": "Apri una shell",
   "failure.reboot": "Riavvia",
   "failure.powerOff": "Spegni",
-  "failure.pressEnter": "Premi Invio per continuare…",
-  "failure.noUploader": "Nessuno strumento di invio log disponibile qui.",
-  "failure.installLog": "Log di installazione: %1",
-  "failure.targetLog": "Log di destinazione: %1"
+  "failure.pressEnter": "Premi Invio per continuare…"
 }

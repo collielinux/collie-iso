@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Últimas líneas del registro de destino:",
   "failure.help": "Obtén ayuda en %1",
   "failure.menu": "¿Qué quieres hacer?",
-  "failure.upload": "Subir registro para soporte",
   "failure.viewLog": "Ver registro completo",
   "failure.shell": "Abrir una terminal",
   "failure.reboot": "Reiniciar",
   "failure.powerOff": "Apagar",
-  "failure.pressEnter": "Presiona Enter para continuar…",
-  "failure.noUploader": "No hay ninguna herramienta para subir registros aquí.",
-  "failure.installLog": "Registro de instalación: %1",
-  "failure.targetLog": "Registro de destino: %1"
+  "failure.pressEnter": "Presiona Enter para continuar…"
 }

@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Síðustu línur annáls markkerfis:",
   "failure.help": "Fáðu hjálp á %1",
   "failure.menu": "Hvað viltu gera?",
-  "failure.upload": "Senda annál til aðstoðar",
   "failure.viewLog": "Skoða allan annálinn",
   "failure.shell": "Fara í skel",
   "failure.reboot": "Endurræsa",
   "failure.powerOff": "Slökkva",
-  "failure.pressEnter": "Ýttu á Enter til að halda áfram…",
-  "failure.noUploader": "Ekkert tól til að senda annál er til staðar hér.",
-  "failure.installLog": "Uppsetningarannáll: %1",
-  "failure.targetLog": "Annáll markkerfis: %1"
+  "failure.pressEnter": "Ýttu á Enter til að halda áfram…"
 }

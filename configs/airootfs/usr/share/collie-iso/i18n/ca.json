@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Últimes línies del registre de destinació:",
   "failure.help": "Demana ajuda a %1",
   "failure.menu": "Què vols fer?",
-  "failure.upload": "Envia el registre al suport",
   "failure.viewLog": "Mostra el registre complet",
   "failure.shell": "Obre un intèrpret",
   "failure.reboot": "Reinicia",
   "failure.powerOff": "Apaga",
-  "failure.pressEnter": "Prem Retorn per continuar…",
-  "failure.noUploader": "Aquí no hi ha cap eina per enviar registres.",
-  "failure.installLog": "Registre d'instal·lació: %1",
-  "failure.targetLog": "Registre de destinació: %1"
+  "failure.pressEnter": "Prem Retorn per continuar…"
 }

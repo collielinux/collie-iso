@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Baris log sasaran terakhir:",
   "failure.help": "Dapatkan bantuan di %1",
   "failure.menu": "Apa yang anda mahu lakukan?",
-  "failure.upload": "Muat naik log untuk sokongan",
   "failure.viewLog": "Lihat log penuh",
   "failure.shell": "Masuk ke shell",
   "failure.reboot": "But semula",
   "failure.powerOff": "Matikan",
-  "failure.pressEnter": "Tekan Enter untuk meneruskan…",
-  "failure.noUploader": "Tiada pemuat naik log dalam persekitaran ini.",
-  "failure.installLog": "Log pemasangan: %1",
-  "failure.targetLog": "Log sasaran: %1"
+  "failure.pressEnter": "Tekan Enter untuk meneruskan…"
 }

@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Ultimele linii din jurnalul sistemului țintă:",
   "failure.help": "Primești ajutor la %1",
   "failure.menu": "Ce vrei să faci?",
-  "failure.upload": "Trimite jurnalul la suport",
   "failure.viewLog": "Vezi tot jurnalul",
   "failure.shell": "Deschide un shell",
   "failure.reboot": "Repornește",
   "failure.powerOff": "Oprește",
-  "failure.pressEnter": "Apasă Enter ca să continui…",
-  "failure.noUploader": "În acest mediu nu există un program de încărcare a jurnalului.",
-  "failure.installLog": "Jurnal de instalare: %1",
-  "failure.targetLog": "Jurnalul sistemului țintă: %1"
+  "failure.pressEnter": "Apasă Enter ca să continui…"
 }

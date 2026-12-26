@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Maqsadli tizim jurnalining oxirgi qatorlari:",
   "failure.help": "Yordam: %1",
   "failure.menu": "Nima qilmoqchisiz?",
-  "failure.upload": "Yordam uchun jurnalni yuklash",
   "failure.viewLog": "Butun jurnalni koʻrish",
   "failure.shell": "Shellga oʻtish",
   "failure.reboot": "Qayta ishga tushirish",
   "failure.powerOff": "Oʻchirish",
-  "failure.pressEnter": "Davom etish uchun Enter ni bosing…",
-  "failure.noUploader": "Bu muhitda jurnal yuklovchi yoʻq.",
-  "failure.installLog": "Oʻrnatish jurnali: %1",
-  "failure.targetLog": "Maqsadli tizim jurnali: %1"
+  "failure.pressEnter": "Davom etish uchun Enter ni bosing…"
 }

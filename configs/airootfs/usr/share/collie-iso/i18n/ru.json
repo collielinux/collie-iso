@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Последние строки журнала новой системы:",
   "failure.help": "Помощь: %1",
   "failure.menu": "Что вы хотите сделать?",
-  "failure.upload": "Отправить журнал в поддержку",
   "failure.viewLog": "Открыть весь журнал",
   "failure.shell": "Перейти в командную строку",
   "failure.reboot": "Перезагрузить",
   "failure.powerOff": "Выключить",
-  "failure.pressEnter": "Нажмите Enter, чтобы продолжить…",
-  "failure.noUploader": "Отправка журнала здесь недоступна.",
-  "failure.installLog": "Журнал установки: %1",
-  "failure.targetLog": "Журнал новой системы: %1"
+  "failure.pressEnter": "Нажмите Enter, чтобы продолжить…"
 }

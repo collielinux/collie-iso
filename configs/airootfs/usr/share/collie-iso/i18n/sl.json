@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Zadnje vrstice dnevnika ciljnega sistema:",
   "failure.help": "Pomoč najdete na %1",
   "failure.menu": "Kaj želite storiti?",
-  "failure.upload": "Pošlji dnevnik podpori",
   "failure.viewLog": "Prikaži cel dnevnik",
   "failure.shell": "Odpri lupino",
   "failure.reboot": "Znova zaženi",
   "failure.powerOff": "Izklopi",
-  "failure.pressEnter": "Za nadaljevanje pritisnite Enter…",
-  "failure.noUploader": "V tem okolju ni orodja za pošiljanje dnevnika.",
-  "failure.installLog": "Dnevnik namestitve: %1",
-  "failure.targetLog": "Dnevnik ciljnega sistema: %1"
+  "failure.pressEnter": "Za nadaljevanje pritisnite Enter…"
 }

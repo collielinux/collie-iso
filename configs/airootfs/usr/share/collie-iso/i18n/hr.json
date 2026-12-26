@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Zadnji retci zapisnika ciljnog sustava:",
   "failure.help": "Pomoć potražite na %1",
   "failure.menu": "Što želite učiniti?",
-  "failure.upload": "Pošalji zapisnik podršci",
   "failure.viewLog": "Prikaži cijeli zapisnik",
   "failure.shell": "Otvori ljusku",
   "failure.reboot": "Ponovno pokreni",
   "failure.powerOff": "Isključi",
-  "failure.pressEnter": "Pritisnite Enter za nastavak…",
-  "failure.noUploader": "U ovom okruženju nema alata za slanje zapisnika.",
-  "failure.installLog": "Zapisnik instalacije: %1",
-  "failure.targetLog": "Zapisnik ciljnog sustava: %1"
+  "failure.pressEnter": "Pritisnite Enter za nastavak…"
 }

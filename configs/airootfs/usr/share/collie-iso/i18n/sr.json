@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Последњи редови дневника новог система:",
   "failure.help": "Помоћ на %1",
   "failure.menu": "Шта желите да урадите?",
-  "failure.upload": "Пошаљи дневник подршци",
   "failure.viewLog": "Прикажи цео дневник",
   "failure.shell": "Командна линија",
   "failure.reboot": "Поново покрени",
   "failure.powerOff": "Искључи",
-  "failure.pressEnter": "Притисните Enter за наставак…",
-  "failure.noUploader": "Слање дневника овде није доступно.",
-  "failure.installLog": "Дневник инсталације: %1",
-  "failure.targetLog": "Дневник новог система: %1"
+  "failure.pressEnter": "Притисните Enter за наставак…"
 }

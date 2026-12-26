@@ -97,13 +97,9 @@
   "failure.targetLogLines": "Последни редове от журнала на новата система:",
   "failure.help": "Помощ на %1",
   "failure.menu": "Какво искаш да направиш?",
-  "failure.upload": "Изпрати журнала за поддръжка",
   "failure.viewLog": "Виж целия журнал",
   "failure.shell": "Към командния ред",
   "failure.reboot": "Рестартирай",
   "failure.powerOff": "Изключи",
-  "failure.pressEnter": "Натисни Enter, за да продължиш…",
-  "failure.noUploader": "Тук няма инструмент за изпращане на журнала.",
-  "failure.installLog": "Журнал на инсталацията: %1",
-  "failure.targetLog": "Журнал на новата система: %1"
+  "failure.pressEnter": "Натисни Enter, за да продължиш…"
 }
