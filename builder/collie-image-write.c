@@ -20,6 +20,10 @@
  * does: the target must not care what those blocks hold (a freshly formatted
  * partition, where btrfs references none of them).
  *
+ * write prints "progress N" on stdout as it goes, N being how many thousandths
+ * of the compressed image are done: the share read from the medium, or from the
+ * network, which is what a slow install waits for.
+ *
  * Exit status of write: 0 written and synced; 2 the image is not one this
  * tool writes (no valid seek table, or bad arguments), nothing written, so the
  * caller can write it another way; 1 failed: the target could not be used
@@ -74,6 +78,7 @@ static int target_fd;
 static uint8_t *zero_frame;
 static size_t zero_frame_size;
 static atomic_size_t next_frame, bytes_written, zero_frames;
+static size_t bytes_total, bytes_done;	/* compressed bytes of the frames */
 static atomic_int failed;
 /* Thread-nanoseconds, summed over the workers: decoding (including the page
  * faults on the image), in pwrite, and checking for zeros (the compressed
@@ -316,6 +321,25 @@ static void fail(const char *fmt, ...)
 	fputc('\n', stderr);
 }
 
+/* A frame of csize compressed bytes is dealt with. Locked, so that the reports
+ * come out in order. */
+static void progress(size_t csize)
+{
+	static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+	static int shown;
+	int now;
+
+	pthread_mutex_lock(&lock);
+	bytes_done += csize;
+	now = bytes_done * 1000 / bytes_total;
+	if (now > shown) {
+		shown = now;
+		printf("progress %d\n", now);
+		fflush(stdout);
+	}
+	pthread_mutex_unlock(&lock);
+}
+
 static void *worker(void *arg)
 {
 	ZSTD_DCtx *dctx = ZSTD_createDCtx();
@@ -341,6 +365,7 @@ static void *worker(void *arg)
 		if (is_zero_frame(f)) {
 			atomic_fetch_add(&zero_frames, 1);
 			skip += now_ns() - t0;
+			progress(f->csize);
 			continue;
 		}
 		n = ZSTD_decompressDCtx(dctx, buf, f->dsize, image + f->src, f->csize);
@@ -354,6 +379,7 @@ static void *worker(void *arg)
 		if (all_zero(buf, n)) {
 			atomic_fetch_add(&zero_frames, 1);
 			skip += now_ns() - t1;
+			progress(f->csize);
 			continue;
 		}
 		t0 = now_ns();
@@ -365,6 +391,7 @@ static void *worker(void *arg)
 			break;
 		}
 		atomic_fetch_add(&bytes_written, n);
+		progress(f->csize);
 	}
 out:
 	atomic_fetch_add(&decode_ns, decode);
@@ -474,6 +501,8 @@ static int write_image(const char *path, const char *target, int threads)
 	if (target_size(target_fd, target) < (uint64_t)total)
 		die(FAILED, "%s: smaller than the %lld-byte image", target, (long long)total);
 
+	for (size_t k = 0; k < nframes; k++)
+		bytes_total += frames[k].csize;
 	writing = 1;
 	t1 = now_ns();
 	for (i = 0; i < threads; i++)
