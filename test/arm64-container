@@ -5,7 +5,9 @@
 #
 #   test/arm64-container <command> [args...]      e.g. ./test/arm64-install iso/x.iso evidence
 #
-# Needs Docker and a usable /dev/kvm. The working directory is mounted at /w.
+# Needs Docker, and a usable /dev/kvm unless EMULATE=1, which has QEMU imitate
+# the processor: many times slower, for hosts without KVM such as GitHub's own
+# ARM runners. The working directory is mounted at /w.
 set -euo pipefail
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -15,7 +17,11 @@ image=$(sed -n 's/^ *CONTAINER_IMAGE=\(ghcr\.io\/menci\/archlinuxarm@sha256:[0-9
 
 docker=(docker)
 docker version >/dev/null 2>&1 || docker=(sudo docker)
-"${docker[@]}" run --rm --device /dev/kvm -v "$PWD:/w" -w /w -e KERNEL -e PLATFORM -e MEM -e MACHINE "$image" bash -euo pipefail -c '
+kvm=(--device /dev/kvm)
+if [[ ${EMULATE:-} == 1 ]]; then
+  kvm=()
+fi
+"${docker[@]}" run --rm "${kvm[@]}" -v "$PWD:/w" -w /w -e EMULATE -e TIMEOUT -e SMP -e KERNEL -e PLATFORM -e MEM -e MACHINE "$image" bash -euo pipefail -c '
   # A runner kernel without Landlock: pacman cannot fence its downloads there.
   # Arch'"'"'s own x86_64 image ships this line; Arch Linux ARM'"'"'s does not.
   sed -i "/^\[options\]/a DisableSandboxFilesystem" /etc/pacman.conf

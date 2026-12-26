@@ -10,7 +10,8 @@
 # (build_cidata in test/integration.d/base-test.sh), changed where the
 # architecture shows: Limine's binary, the kernel, the mirror.
 #
-# Needs an arm64 host with a usable /dev/kvm, qemu-system-aarch64, the AAVMF
+# Needs an arm64 host with a usable /dev/kvm (or EMULATE=1, as
+# test/arm64-container explains), qemu-system-aarch64, the AAVMF
 # firmware, mtools, dosfstools, jq, openssl and tesseract, and for PLATFORM
 # what test/arm64-n1x/make-rom needs. evidence_dir gets the serial log,
 # screenshots, the installer's log and the checks' output.
@@ -24,14 +25,23 @@
 #      MIRROR (where the installed system gets Arch Linux ARM's packages:
 #      Collie's relay of them).
 set -euo pipefail
-[[ $# -eq 2 ]] || { sed -n '2,22p' "$0" >&2; exit 2; }
+[[ $# -eq 2 ]] || { sed -n '2,23p' "$0" >&2; exit 2; }
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 iso=$(realpath "$1")
 out=$(realpath -m "$2")
 mkdir -p "$out/shots"
 
 [[ $(uname -m) == aarch64 ]] || { echo "arm64-install: this needs an arm64 host" >&2; exit 1; }
-[[ -r /dev/kvm && -w /dev/kvm ]] || { echo "arm64-install: /dev/kvm is not usable" >&2; exit 1; }
+# slow: how many times longer to wait for what the guest does.
+slow=1
+accel=(-accel kvm -cpu host)
+if [[ ${EMULATE:-} == 1 ]]; then
+  accel=(-accel tcg,thread=multi -cpu neoverse-n1)
+  slow=10
+elif [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+  echo "arm64-install: /dev/kvm is not usable" >&2
+  exit 1
+fi
 [[ ${PLATFORM:-aarch64-n1x} == aarch64-n1x ]] || { echo "arm64-install: PLATFORM can only be aarch64-n1x" >&2; exit 2; }
 source "$ROOT/bin/lib/aarch64-firmware.sh"
 aarch64_uefi_firmware || { echo "arm64-install: no aarch64 UEFI firmware found" >&2; exit 1; }
@@ -97,7 +107,7 @@ cp "$vars" "$state/vars.fd"
 # what it boots by ACPI, as an N1x laptop or an Arm server is, so no device tree
 # is passed and MSIs reach the GICv2m through the MADT's MSI frame.
 # test/arm64-live-boot boots the ISO with the device tree.
-qemu-system-aarch64 -machine "${MACHINE:-virt,gic-version=3,msi=gicv2m,acpi=on}" -accel kvm -cpu host \
+qemu-system-aarch64 -machine "${MACHINE:-virt,gic-version=3,msi=gicv2m,acpi=on}" "${accel[@]}" \
   -smp "${SMP:-8}" -m "${MEM:-12G}" \
   -drive "if=pflash,format=raw,readonly=on,file=$code" -drive "if=pflash,format=raw,file=$state/vars.fd" \
   -drive "file=$state/target.qcow2,format=qcow2,if=none,id=target" -device virtio-blk-pci,drive=target,bootindex=0 \
@@ -127,7 +137,7 @@ screen() { # file -> the text on the screen
 }
 guest() { # a command, run on the installed system as its user
   ssh -n -i "$SSH_KEY" -p "$port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=no \
-    -o UserKnownHostsFile=/dev/null -o ConnectTimeout=3 -o LogLevel=ERROR "$GUEST_USER@127.0.0.1" "$@"
+    -o UserKnownHostsFile=/dev/null -o ConnectTimeout=$(( 3 * slow )) -o LogLevel=ERROR "$GUEST_USER@127.0.0.1" "$@"
 }
 
 # --- install and first boot ------------------------------------------------
@@ -173,9 +183,9 @@ check() { # description, then a command run in the guest that must succeed
 }
 {
   check "the system reaches running or degraded" \
-    's=$(timeout 180 systemctl is-system-running --wait); [ "$s" = running ] || [ "$s" = degraded ]'
+    's=$(timeout '$(( 180 * slow ))' systemctl is-system-running --wait); [ "$s" = running ] || [ "$s" = degraded ]'
   check "no unit failed" '[ -z "$(systemctl --failed --no-legend)" ]'
-  check "the desktop is up: Niri is running" 'for i in $(seq 1 60); do pgrep -x niri && exit 0; sleep 1; done; exit 1'
+  check "the desktop is up: Niri is running" 'for i in $(seq 1 '$(( 60 * slow ))'); do pgrep -x niri && exit 0; sleep 1; done; exit 1'
   check "it runs the kernel it was told to install" \
     "pacman -Qo /usr/lib/modules/\$(uname -r) | grep -q ' ${KERNEL:-linux-collie} '"
   check "the user can use sudo" "echo $GUEST_PASSWORD | sudo -S -p '' true"
@@ -186,7 +196,7 @@ check() { # description, then a command run in the guest that must succeed
   check "Node waits for its first use, or came from the ISO for this architecture" \
     'node=$(ls ~/.local/share/mise/installs/node/*/bin/node 2>/dev/null | head -n 1); if [ -n "$node" ]; then file -bL "$node" | grep -q aarch64; else [ -x ~/.local/share/mise/shims/node ]; fi'
   check "packages come from Collie's mirror and nowhere else" \
-    "grep -q '^Server.*collie-desktop\.org' /etc/pacman.d/mirrorlist && ! grep '^Server' /etc/pacman.d/mirrorlist | grep -vq 'collie-desktop\.org'"
+    "grep -q '^Server.*cpkgs\.embie\.tech' /etc/pacman.d/mirrorlist && ! grep '^Server' /etc/pacman.d/mirrorlist | grep -vq 'cpkgs\.embie\.tech'"
   if [[ -n ${PLATFORM:-} ]]; then
     # The machine's own word for what it is, which every platform-specific
     # step of the install and of the system after it goes by.
@@ -215,11 +225,11 @@ screen "$out/shots/installed.png" >/dev/null
 mkdir -p "$out/runs/everyday-boot"
 booted=$(guest 'cat /proc/sys/kernel/random/boot_id')
 guest "echo $GUEST_PASSWORD | sudo -S -p '' systemctl reboot" >/dev/null 2>&1 || true
-for _ in $(seq 1 60); do
+for _ in $(seq 1 $(( 60 * slow ))); do
   sleep 5
   now=$(guest 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null) && [[ $now != "$booted" ]] && break
 done
-guest 'timeout 180 systemctl is-system-running --wait; systemd-analyze' 2>/dev/null |
+guest 'timeout '$(( 180 * slow ))' systemctl is-system-running --wait; systemd-analyze' 2>/dev/null |
   grep -a '^Startup finished' >"$out/runs/everyday-boot/systemd-analyze.txt" ||
   { echo "arm64-install: the installed system did not come back from a reboot" >&2; failures=$((failures + 1)); }
 (( failures == 0 )) || { echo "arm64-install: $failures checks failed" >&2; exit 1; }

@@ -6,7 +6,8 @@
 #
 #   test/arm64-live-boot <collie.iso> <evidence_dir>
 #
-# Needs an arm64 host with a usable /dev/kvm, qemu-system-aarch64 and the
+# Needs an arm64 host with a usable /dev/kvm (or EMULATE=1, as
+# test/arm64-container explains), qemu-system-aarch64 and the
 # AAVMF/edk2 firmware. evidence_dir gets serial.log, screen.png and timing.
 #
 # Env: TIMEOUT (seconds to wait for the login prompt, default 600), SMP (4),
@@ -20,7 +21,13 @@ out=$(realpath -m "$2")
 mkdir -p "$out"
 
 [[ $(uname -m) == aarch64 ]] || { echo "arm64-live-boot: this needs an arm64 host" >&2; exit 1; }
-[[ -r /dev/kvm && -w /dev/kvm ]] || { echo "arm64-live-boot: /dev/kvm is not usable" >&2; exit 1; }
+accel=(-accel kvm -cpu host)
+if [[ ${EMULATE:-} == 1 ]]; then
+  accel=(-accel tcg,thread=multi -cpu neoverse-n1)
+elif [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+  echo "arm64-live-boot: /dev/kvm is not usable" >&2
+  exit 1
+fi
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/bin/lib/aarch64-firmware.sh"
 aarch64_uefi_firmware || { echo "arm64-live-boot: no aarch64 UEFI firmware found" >&2; exit 1; }
 code=$AARCH64_UEFI_CODE vars=$AARCH64_UEFI_VARS
@@ -54,7 +61,7 @@ PY
 }
 
 start=$(date +%s)
-qemu-system-aarch64 -machine "${MACHINE:-virt,gic-version=3,msi=gicv2m,acpi=off}" -accel kvm -cpu host \
+qemu-system-aarch64 -machine "${MACHINE:-virt,gic-version=3,msi=gicv2m,acpi=off}" "${accel[@]}" \
   -smp "${SMP:-4}" -m "${MEM:-8G}" \
   -drive "if=pflash,format=raw,readonly=on,file=$code" -drive "if=pflash,format=raw,file=$state/vars.fd" \
   -device virtio-scsi-pci -drive "file=$iso,format=raw,if=none,id=iso,media=cdrom,readonly=on" \
