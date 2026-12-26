@@ -30,7 +30,7 @@ docker version >/dev/null 2>&1 || docker=(sudo docker)
   done
   # UEFI firmware for the guest. Arch Linux ARM does not package it; Arch does,
   # as an architecture-independent package, checked here against its database.
-  arch_mirror=https://mirror.omarchy.org/extra/os/x86_64
+  arch_mirror=https://geo.mirror.pkgbuild.com/extra/os/x86_64
   read -r file sum < <(curl -fsSL --retry 3 "$arch_mirror/extra.db" | bsdtar -xOf - "edk2-aarch64-*/desc" |
     awk "/%FILENAME%/{getline; f=\$0} /%SHA256SUM%/{getline; s=\$0} END{print f, s}")
   curl -fsSL --retry 3 -o "/tmp/$file" "$arch_mirror/$file"

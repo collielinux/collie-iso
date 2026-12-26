@@ -554,9 +554,9 @@ if [[ $iso_arch == aarch64 ]]; then
   archinstall_custom_servers='            {"url": "https://arm-mirror.omarchy.org/$arch/$repo"}'
 else
   limine_efi_binary="limine_x64.efi"
-  archinstall_custom_servers='            {"url": "https://mirror.omarchy.org/$repo/os/$arch"},
-            {"url": "https://mirror.rackspace.com/archlinux/$repo/os/$arch"},
-            {"url": "https://geo.mirror.pkgbuild.com/$repo/os/$arch"}'
+  archinstall_custom_servers='            {"url": "https://geo.mirror.pkgbuild.com/$repo/os/$arch"},
+            {"url": "https://fastly.mirror.pkgbuild.com/$repo/os/$arch"},
+            {"url": "https://mirror.rackspace.com/archlinux/$repo/os/$arch"}'
 fi
 
 # wait_for_device lives in disk-partitioning.sh: it now reports failure, and

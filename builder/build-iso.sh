@@ -86,13 +86,14 @@ fi
 
 # Packages installed into the Arch container used to build the ISO.
 pacman-key --init
-# The [core] server of an online configuration: the build channel's Collie
-# mirror, which the build container installs its own tools from.
+# The [core] server of an online configuration, which the build container
+# installs its own tools from: Arch's nearest mirror, or the build channel's
+# mirror of Arch Linux ARM.
 channel_core_server() {
   local server
   server=$(awk '/^\[core\]$/ { getline server; print server; exit }' "$1")
-  if [[ $server != "Server = https://"*"mirror.omarchy.org/"* ]]; then
-    echo "ERROR: no Collie mirror for [core] in $1" >&2
+  if [[ $server != "Server = https://geo.mirror.pkgbuild.com/"* && $server != "Server = https://arm-"*"mirror.omarchy.org/"* ]]; then
+    echo "ERROR: no known mirror for [core] in $1" >&2
     return 1
   fi
   printf '%s\n' "$server"
@@ -143,7 +144,7 @@ if [[ $COLLIE_ARCH == aarch64 ]]; then
   patch --batch --forward --fuzz=0 "$mkarchiso_command" </builder/archiso-v87-aarch64-boot-efi.patch
   chmod 0755 "$mkarchiso_command"
 else
-  # The container's own tools come from the channel's Collie mirror too; the
+  # The container's own tools come from the ISO's mirror too; the
   # image's mirrors stay after it as the fallback the online configuration
   # reaches through its Include.
   core_server=$(channel_core_server "$online_pacman_conf") || exit 1
