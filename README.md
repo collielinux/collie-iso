@@ -6,7 +6,7 @@ The Collie ISO is the only supported way to install Collie. It ships the Collie 
 
 ## Get Collie
 
-1. [Download the ISO](https://omarchy.org).
+1. [Download the ISO](https://github.com/collielinux/collie-iso/releases).
 2. Write it to a USB stick. Use [balenaEtcher](https://etcher.balena.io/) on Mac or Windows, or [caligula](https://github.com/ifd3f/caligula) on Linux.
 3. Turn off Secure Boot and/or TPM in the BIOS.
 4. Boot from the stick.
@@ -18,32 +18,11 @@ The install takes under a minute on the fastest machines and up to 5 minutes on 
 
 Verify the ISO before you write it to the stick. Otherwise, a corrupted download causes a pacman "invalid or corrupted package" error several minutes into the install.
 
-Every release ISO has a `.sha256` file and a `.sig` file next to it. Run these commands to download and verify the ISO of the latest release of [collielinux/collie](https://github.com/collielinux/collie/releases):
+Every release lists the SHA-256 checksum of its ISO. Compare it with the one of the file you downloaded:
 
 ```bash
-version=$(curl -fsSL https://api.github.com/repos/collielinux/collie/releases/latest | jq -r .tag_name)
-version=${version#v}
-iso=collie-$version-x86.iso
-curl -fLO "https://iso.omarchy.org/$iso"
-curl -fsSLO "https://iso.omarchy.org/$iso.sha256"
-sha256sum -c "$iso.sha256"
+sha256sum collie-*.iso
 ```
-
-The checksum only catches a corrupted download. The `.sig` file proves that Collie built the ISO. Fetch the Collie signing key by its full fingerprint, then verify the ISO with GnuPG:
-
-```bash
-gpg --keyserver hkps://keys.openpgp.org --recv-keys 40DFB630FF42BCFFB047046CF0134EE680CAC571
-curl -fsSLO "https://iso.omarchy.org/$iso.sig"
-gpg --verify "$iso.sig" "$iso"
-```
-
-The output must say `Good signature from "Collie <pkgs@omarchy.org>"` and show the key `40DFB630FF42BCFFB047046CF0134EE680CAC571`. A warning that the key is not certified with a trusted signature is expected. It means only that you have not signed the key yourself.
-
-### More in the manual
-
-- [Getting started](https://omarchy.org/manual/getting-started/): the install step by step, installing for another owner, and installing without encryption.
-- [Dual-boot install](https://omarchy.org/manual/dual-boot-install/): install Collie in the free space of a drive, beside Windows or another OS.
-- [Unattended installs](https://omarchy.org/manual/unattended-installs/): let the ISO install itself from a configuration on a second drive, with no keyboard and no wizard.
 
 # For maintainers
 

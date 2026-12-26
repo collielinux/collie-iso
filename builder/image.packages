@@ -29,7 +29,6 @@ base-devel
 git
 limine
 efibootmgr
-omarchy-keyring
 collie-keyring
 lua51
 luarocks

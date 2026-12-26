@@ -61,7 +61,7 @@ grep -Fq 'plymouth.enable=0 console=tty0' "$ROOT/builder/build-iso.sh" && fail "
 grep -Fq '"$mkarchiso_command" -v -w' "$ROOT/builder/build-iso.sh" || fail "builder does not use the patched mkarchiso on aarch64"
 # pacman takes the first repository carrying a name: the platform bundle, then
 # Collie's aarch64 repo, then Arch Linux ARM. Each channel's config is edge's
-# with that channel's [omarchy] repo and Arch Linux ARM mirror, as x86_64's
+# with that channel's [collie] repo and Arch Linux ARM mirror, as x86_64's
 # pacman-online-<channel>.conf are.
 for channel in stable rc edge; do
   conf=$ROOT/configs/pacman-online-aarch64-$channel.conf
@@ -70,12 +70,11 @@ for channel in stable rc edge; do
   collie=collie/beta
   [[ $channel != stable ]] || collie=collie
   repos=$(grep -E '^\[|^Server' "$conf" | grep -v '^\[options\]' | paste -sd' ')
-  [[ $repos == "[platform] Server = file:///packages [collie] Server = https://cpkgs.embie.tech/$collie/\$arch [omarchy] Server = https://pkgs.omarchy.org/$channel/\$arch [core] Server = https://$host/\$arch/\$repo [extra] Server = https://$host/\$arch/\$repo [alarm] Server = https://$host/\$arch/\$repo [aur] Server = https://$host/\$arch/\$repo" ]] \
+  [[ $repos == "[platform] Server = file:///packages [collie] Server = https://cpkgs.embie.tech/$collie/\$arch [core] Server = https://$host/\$arch/\$repo [extra] Server = https://$host/\$arch/\$repo [alarm] Server = https://$host/\$arch/\$repo [aur] Server = https://$host/\$arch/\$repo" ]] \
     || fail "aarch64 $channel repositories are wrong: $repos"
   diff <(grep -Ev '^Server|^#' "$ROOT/configs/pacman-online-aarch64-edge.conf") <(grep -Ev '^Server|^#' "$conf") >/dev/null \
     || fail "aarch64 $channel config differs from edge's in more than its servers"
 done
-grep -Fq 'sed -i "s|^Server = https://pkgs' "$ROOT/builder/build-iso.sh" && fail "an aarch64 build still rewrites its [omarchy] server"
 grep -Fq 'repo-add -q "$bundle_index/platform.db.tar.gz"' "$ROOT/builder/build-iso.sh" || fail "bundle is not indexed as the [platform] repo"
 grep -Fq 'arch="${COLLIE_ARCH:-x86_64}"' "$ROOT/configs/profiledef.sh" || fail "profiledef ignores COLLIE_ARCH"
 # The live initramfs size gate looks where mkarchiso puts it for the build's
@@ -257,7 +256,7 @@ grep -Fq 'kernel_options="console=tty0 acpi=nospcr initramfs_async=0"' "$ROOT/bu
 strip=$(grep -F "awk '/^\\[platform\\]$/" "$ROOT/builder/build-iso.sh" | sed -E "s/.*awk '([^']*)'.*/\1/")
 [[ -n $strip ]] || fail "builds without a bundle keep the [platform] repo"
 stripped=$(awk "$strip" "$ROOT/configs/pacman-online-aarch64-stable.conf" | grep -E '^\[' | paste -sd' ')
-[[ $stripped == '[options] [collie] [omarchy] [core] [extra] [alarm] [aur]' ]] || fail "repositories without a bundle are wrong: $stripped"
+[[ $stripped == '[options] [collie] [core] [extra] [alarm] [aur]' ]] || fail "repositories without a bundle are wrong: $stripped"
 # The entrypoint's contract, checked by running it up to its first refusal.
 make_refuses() { # expected message, then arguments
   local want=$1 out; shift

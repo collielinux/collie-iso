@@ -414,11 +414,11 @@ class FinishRootImageTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.ctx = types.SimpleNamespace(target=Path(self.tmp.name) / "mnt")
-        self.packages = {"limine", "omarchy-keyring", "collie-desktop"}
+        self.packages = {"limine", "collie-keyring", "collie-desktop"}
         self.calls = []
         for patch in (
             mock.patch.object(phases_impl, "_root_image_required_packages",
-                              return_value=["limine", "omarchy-keyring", "collie-desktop"]),
+                              return_value=["limine", "collie-keyring", "collie-desktop"]),
             mock.patch.object(phases_impl.arch, "target_package_names", create=True,
                               side_effect=lambda target: self.packages),
             mock.patch.object(phases_impl.subprocess, "run",
@@ -491,7 +491,7 @@ class TargetKeyringUnitTest(unittest.TestCase):
             cmd[8],
             "pacman-key --gpgdir /mnt/etc/pacman.d/gnupg --init && "
             "pacman-key --gpgdir /mnt/etc/pacman.d/gnupg "
-            "--populate-from /mnt/usr/share/pacman/keyrings --populate archlinux omarchy collie",
+            "--populate-from /mnt/usr/share/pacman/keyrings --populate archlinux collie",
         )
         self.assertNotIn("arch-chroot", cmd[8])
         self.assertIs(kwargs["stderr"], phases_impl.subprocess.STDOUT)

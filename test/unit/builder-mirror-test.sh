@@ -22,7 +22,7 @@ declare -F channel_core_server >/dev/null || fail "the builder has no channel_co
 for conf in "$ROOT"/configs/pacman-online-*.conf; do
   server=$(channel_core_server "$conf") || fail "${conf##*/}: no known mirror for [core]"
   if [[ $conf == *aarch64* ]]; then
-    [[ $server == "Server = https://arm-"*"mirror.omarchy.org/"* ]] || fail "${conf##*/}: [core] is $server"
+    [[ $server == "Server = https://cpkgs.embie.tech/alarm/"* ]] || fail "${conf##*/}: [core] is $server"
   else
     [[ $server == "Server = https://geo.mirror.pkgbuild.com/"* ]] || fail "${conf##*/}: [core] is $server"
   fi

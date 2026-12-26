@@ -216,7 +216,7 @@ def _root_image() -> Path:
 # from the runtime package. Checked right after the image is written so a
 # mismatched image fails here with a clear message instead of three phases
 # later.
-ROOT_IMAGE_REQUIRED_PACKAGES = ("limine", "omarchy-keyring")
+ROOT_IMAGE_REQUIRED_PACKAGES = ("limine", "collie-keyring")
 
 
 def _root_image_required_packages() -> list[str]:
@@ -1262,7 +1262,7 @@ def _target_keyrings() -> list[str]:
     """The keyrings the target's pacman must trust. Arch Linux ARM signs every
     package in its repositories, archlinux-keyring included, with its own build
     keys, which only archlinuxarm-keyring carries; the aarch64 image holds it."""
-    keyrings = ["archlinux", "omarchy", "collie"]
+    keyrings = ["archlinux", "collie"]
     if platform.machine() == "aarch64":
         keyrings.append("archlinuxarm")
     return keyrings

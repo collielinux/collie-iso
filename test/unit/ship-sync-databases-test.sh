@@ -6,7 +6,7 @@
 # indexes in: every repository the runtime's pacman.conf templates and hardware
 # scripts name, none of the build-only ones, offline.db left alone, and the
 # build stopped rather than shipping an image without [core], [extra] or
-# [omarchy].
+# [collie].
 
 set -uo pipefail
 
@@ -31,9 +31,9 @@ fixture() {
   local runtime="$WORK/root/usr/share/collie"
   mkdir -p "$runtime/default/pacman/aarch64" "$runtime/install/hardware" \
     "$WORK/root/var/lib/pacman/sync" "$WORK/sync"
-  printf '[options]\nArchitecture = auto\n\n[omarchy]\n[core]\n[extra]\n[multilib]\n' \
+  printf '[options]\nArchitecture = auto\n\n[collie]\n[core]\n[extra]\n[multilib]\n' \
     >"$runtime/default/pacman/pacman-stable.conf"
-  printf '[options]\n[omarchy]\n[core]\n[extra]\n[alarm]\n' >"$runtime/default/pacman/aarch64/pacman-stable.conf"
+  printf '[options]\n[collie]\n[core]\n[extra]\n[alarm]\n' >"$runtime/default/pacman/aarch64/pacman-stable.conf"
   printf "cat >> /etc/pacman.conf <<'EOF'\n\n[arch-mact2]\nSigLevel = Never\nEOF\n" \
     >"$runtime/install/hardware/pacman.sh"
   echo offline >"$WORK/root/var/lib/pacman/sync/offline.db"
@@ -45,23 +45,23 @@ fixture() {
 }
 shipped() { (cd "$WORK/root/var/lib/pacman/sync" && ls | tr '\n' ' ' | sed 's/ $//'); }
 
-fixture omarchy core extra multilib arch-mact2 platform aur
+fixture collie core extra multilib arch-mact2 platform aur
 bash "$TOOL" "$WORK/root" "$WORK/sync" >/dev/null
 check "x86: exit status" 0 $?
 check "x86: the runtime's repositories and the T2 one, offline.db kept, build-only ones left behind" \
-  "arch-mact2.db core.db extra.db multilib.db offline.db omarchy.db" "$(shipped)"
+  "arch-mact2.db collie.db core.db extra.db multilib.db offline.db" "$(shipped)"
 check "x86: the index keeps its mtime" \
   "$(stat -c %Y "$WORK/sync/core.db")" "$(stat -c %Y "$WORK/root/var/lib/pacman/sync/core.db")"
 
-fixture platform omarchy core extra alarm aur
+fixture platform collie core extra alarm aur
 bash "$TOOL" "$WORK/root" "$WORK/sync" >/dev/null
 check "aarch64: exit status" 0 $?
 check "aarch64: [alarm] shipped, the file:// [platform] bundle and [aur] not" \
-  "alarm.db core.db extra.db offline.db omarchy.db" "$(shipped)"
+  "alarm.db collie.db core.db extra.db offline.db" "$(shipped)"
 
 fixture core extra
 bash "$TOOL" "$WORK/root" "$WORK/sync" >/dev/null 2>&1
-check "no omarchy.db: the build stops" 1 $?
+check "no collie.db: the build stops" 1 $?
 
 fixture collie core extra
 rm -rf "$WORK/root/usr/share/collie/default/pacman"

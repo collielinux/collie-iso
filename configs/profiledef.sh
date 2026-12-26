@@ -3,7 +3,7 @@
 
 iso_name="collie"
 iso_label="COLLIE_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
-iso_publisher="Collie <https://omarchy.org>"
+iso_publisher="Collie <https://github.com/collielinux/collie>"
 iso_application="Collie Installer"
 iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
 install_dir="arch"

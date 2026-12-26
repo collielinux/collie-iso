@@ -1004,7 +1004,7 @@ $archinstall_custom_servers
     "packages": [
         "base-devel",
         "git",
-        "omarchy-keyring",
+        "collie-keyring",
         "$COLLIE_SETTINGS_PACKAGE",
         "$COLLIE_RUNTIME_PACKAGE"
     ],
@@ -1429,7 +1429,7 @@ $archinstall_custom_servers
     "packages": [
         "base-devel",
         "git",
-        "omarchy-keyring",
+        "collie-keyring",
         "$COLLIE_SETTINGS_PACKAGE",
         "$COLLIE_RUNTIME_PACKAGE"
     ],

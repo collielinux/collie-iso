@@ -169,28 +169,19 @@ fi
     -o /usr/local/bin/collie-image-write /builder/collie-image-write.c -lzstd
 )
 
-# Pre-import the collie signing key (so pacman trusts our [omarchy] repo
-# during the build without keyserver lookups).
-pacman-key --add /builder/collie.gpg
-pacman-key --lsign-key 40DFB630FF42BCFFB047046CF0134EE680CAC571
-
-# The [collie] repo on tsuchi serves the published Collie packages; its
-# signatures verify against this key (collie-keyring ships the same one).
+# Pre-import the key that signs the [collie] repository, so pacman trusts it
+# during the build without keyserver lookups (collie-keyring ships the same one).
 pacman-key --add /builder/collie-packages.gpg
 pacman-key --lsign-key 9F3E21B3409AD8BE7F052F40880D5BEFD2163444
 
-# omarchy-keyring is needed inside the offline mirror too.
-pacman --config "$online_pacman_conf" --noconfirm -Sy omarchy-keyring
-pacman-key --populate omarchy
-
-# Put [collie] and OPR first in the container too so makepkg resolves the same
-# overrides as the online installer configuration.
-if ! grep -q '^\[omarchy\]' /etc/pacman.conf; then
-  opr_section=$(awk '/^\[(collie|omarchy)\]/ { on = 1 } on { print } /^$/ { on = 0 }' "$online_pacman_conf")
-  awk -v opr="$opr_section" '/^\[core\]/ { print opr; print "" } { print }' \
-    /etc/pacman.conf >/tmp/pacman-opr-first.conf
-  install -m 644 /tmp/pacman-opr-first.conf /etc/pacman.conf
-  rm -f /tmp/pacman-opr-first.conf
+# Put [collie] first in the container too so makepkg resolves the same overrides
+# as the online installer configuration.
+if ! grep -q '^\[collie\]' /etc/pacman.conf; then
+  collie_section=$(awk '/^\[collie\]/ { on = 1 } on { print } /^$/ { on = 0 }' "$online_pacman_conf")
+  awk -v collie="$collie_section" '/^\[core\]/ { print collie; print "" } { print }' \
+    /etc/pacman.conf >/tmp/pacman-collie-first.conf
+  install -m 644 /tmp/pacman-collie-first.conf /etc/pacman.conf
+  rm -f /tmp/pacman-collie-first.conf
 fi
 
 # Build locations
@@ -379,10 +370,10 @@ if [[ $COLLIE_ARCH == aarch64 ]]; then
   # openssh and pciutils serve the recovery entry and remote debugging.
   # For the Snapdragon laptops: ukify builds the live UKI, and the installer
   # saves a laptop's signed firmware from Windows with qcom-firmware-extract.
-  arch_packages=("$COLLIE_KERNEL" archlinuxarm-keyring git gum jq openssl openssh pciutils plymouth ttfx terminus-font tzupdate omarchy-keyring "$COLLIE_SETTINGS_PACKAGE" lvm2 cryptsetup parted systemd-ukify linux-firmware-qcom qcom-firmware-extract python)
+  arch_packages=("$COLLIE_KERNEL" archlinuxarm-keyring git gum jq openssl openssh pciutils plymouth ttfx terminus-font tzupdate collie-keyring "$COLLIE_SETTINGS_PACKAGE" lvm2 cryptsetup parted systemd-ukify linux-firmware-qcom qcom-firmware-extract python)
 else
   # linux-t2 is the live kernel on a Mac (configs/grub/grub.cfg).
-  arch_packages=("$COLLIE_KERNEL" linux-t2 git gum jq openssl plymouth ttfx terminus-font tzupdate omarchy-keyring "$COLLIE_SETTINGS_PACKAGE" lvm2 cryptsetup parted)
+  arch_packages=("$COLLIE_KERNEL" linux-t2 git gum jq openssl plymouth ttfx terminus-font tzupdate collie-keyring "$COLLIE_SETTINGS_PACKAGE" lvm2 cryptsetup parted)
 fi
 live_packages_file="$build_cache_dir/packages.$COLLIE_ARCH"
 printf '%s\n' "${arch_packages[@]}" >> "$live_packages_file"

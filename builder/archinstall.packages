@@ -8,7 +8,7 @@ linux-firmware
 linux-collie
 linux-collie-headers
 limine
-omarchy-keyring
+collie-keyring
 openssh
 pipewire
 snapper

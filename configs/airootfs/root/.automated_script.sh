@@ -64,7 +64,7 @@ export FORCE_COLOR=1
 if [[ ${COLLIE_INSTALL_DEBUG:-} == "1" ]]; then
   echo "=== Collie ISO debug build ==="
   [[ -f /usr/share/collie-iso/build-info ]] && cat /usr/share/collie-iso/build-info
-  pacman -Q collie-settings omarchy-keyring 2>/dev/null || true
+  pacman -Q collie-settings collie-keyring 2>/dev/null || true
   echo "================================"
 fi
 

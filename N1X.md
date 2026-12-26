@@ -24,7 +24,7 @@ Both install the same Collie. Only the dev image opens remote access, so do not 
 - **ProArt P14:** the speakers get ASUS's amplifier tuning.
 - **Dell XPS 16:** a sound profile for its speakers, headphones and microphones, the battery reading and the mic-mute key, and brightness keys that change its OLED panel.
 - **Wired and Wi-Fi together:** each interface answers ARP only for its own address (`/etc/sysctl.d/90-collie-arp.conf`), so a dock's Ethernet on the same network as the Wi-Fi keeps its routes and becomes the default route.
-- **Packages:** everything else comes from Collie's aarch64 repository (`pkgs.omarchy.org/edge/aarch64`) and Arch Linux ARM. OBS Studio is not installed; it has no aarch64 build.
+- **Packages:** everything else comes from Collie's aarch64 repository (`cpkgs.embie.tech/collie/beta/aarch64`) and Arch Linux ARM. OBS Studio is not installed; it has no aarch64 build.
 
 ## Installing
 
