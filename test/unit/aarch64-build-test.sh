@@ -69,7 +69,7 @@ for channel in stable rc edge; do
   host=arm-mirror.omarchy.org
   [[ $channel == edge ]] || host=arm-$channel-mirror.omarchy.org
   repos=$(grep -E '^\[|^Server' "$conf" | grep -v '^\[options\]' | paste -sd' ')
-  [[ $repos == "[platform] Server = file:///packages [omarchy] Server = https://pkgs.omarchy.org/$channel/\$arch [core] Server = https://$host/\$arch/\$repo [extra] Server = https://$host/\$arch/\$repo [alarm] Server = https://$host/\$arch/\$repo [aur] Server = https://$host/\$arch/\$repo" ]] \
+  [[ $repos == "[platform] Server = file:///packages [collie] Server = https://cpkgs.embie.tech/collie/\$arch [omarchy] Server = https://pkgs.omarchy.org/$channel/\$arch [core] Server = https://$host/\$arch/\$repo [extra] Server = https://$host/\$arch/\$repo [alarm] Server = https://$host/\$arch/\$repo [aur] Server = https://$host/\$arch/\$repo" ]] \
     || fail "aarch64 $channel repositories are wrong: $repos"
   diff <(grep -Ev '^Server|^#' "$ROOT/configs/pacman-online-aarch64-edge.conf") <(grep -Ev '^Server|^#' "$conf") >/dev/null \
     || fail "aarch64 $channel config differs from edge's in more than its servers"
@@ -160,8 +160,8 @@ grep -Fq 'smbios --type 4 --get-string 7 --set cpu_maker' "$grub" || fail "GRUB 
 
 # --- manifest filter -----------------------------------------------------------
 source "$ROOT/builder/aarch64-package-filter.sh"
-result=$(filter_aarch64_packages linux-omarchy linux linux-headers linux-omarchy linux-omarchy-headers amd-ucode broadcom-wl-dkms tzupdate lib32-nvidia-utils dell-xps13-sidecar-amps linux-firmware-cirrus-dx13260 apple-bcm-firmware-fetcher superwhisper-bin mise-bin nvim vi obs-studio yay-debug hyprland omarchy-dev 2>/dev/null | tr '\n' ' ')
-[[ $result == "linux-omarchy linux-omarchy-headers linux-omarchy linux-omarchy-headers tzupdate superwhisper-bin mise-bin neovim ex-vi-compat hyprland omarchy-dev " ]] || fail "manifest filter produced: $result"
+result=$(filter_aarch64_packages linux-omarchy linux linux-headers linux-omarchy linux-omarchy-headers amd-ucode broadcom-wl-dkms tzupdate lib32-nvidia-utils dell-xps13-sidecar-amps linux-firmware-cirrus-dx13260 apple-bcm-firmware-fetcher superwhisper-bin mise-bin nvim vi obs-studio yay-debug hyprland collie-desktop-dev 2>/dev/null | tr '\n' ' ')
+[[ $result == "linux-omarchy linux-omarchy-headers linux-omarchy linux-omarchy-headers tzupdate superwhisper-bin mise-bin neovim ex-vi-compat hyprland collie-desktop-dev " ]] || fail "manifest filter produced: $result"
 # The N1x list names linux-omarchy, and keeps the name.
 result=$(filter_aarch64_packages linux-omarchy linux-omarchy linux-omarchy-headers 2>/dev/null | paste -sd' ')
 [[ $result == "linux-omarchy linux-omarchy-headers" ]] || fail "linux-omarchy lost its name on its own image: $result"
@@ -255,7 +255,7 @@ grep -Fq 'kernel_options="console=tty0 acpi=nospcr initramfs_async=0"' "$ROOT/bu
 strip=$(grep -F "awk '/^\\[platform\\]$/" "$ROOT/builder/build-iso.sh" | sed -E "s/.*awk '([^']*)'.*/\1/")
 [[ -n $strip ]] || fail "builds without a bundle keep the [platform] repo"
 stripped=$(awk "$strip" "$ROOT/configs/pacman-online-aarch64-stable.conf" | grep -E '^\[' | paste -sd' ')
-[[ $stripped == '[options] [omarchy] [core] [extra] [alarm] [aur]' ]] || fail "repositories without a bundle are wrong: $stripped"
+[[ $stripped == '[options] [collie] [omarchy] [core] [extra] [alarm] [aur]' ]] || fail "repositories without a bundle are wrong: $stripped"
 # The entrypoint's contract, checked by running it up to its first refusal.
 make_refuses() { # expected message, then arguments
   local want=$1 out; shift
@@ -334,7 +334,8 @@ grep -Fq 'hw_platform=/tmp/collie-pkglists/usr/bin/collie-hw-platform' "$ROOT/bu
 # Arch Linux ARM's packages come from the upstream mirror, which Collie
 # consumes rather than forks: for the offline mirror, for the build
 # container, and for the installed system.
-servers=$(cat "$ROOT"/configs/pacman-online-aarch64-*.conf | grep -E '^Server' | grep -v 'file:///packages' | sort -u)
+# Collie's own packages come from Collie's repository.
+servers=$(cat "$ROOT"/configs/pacman-online-aarch64-*.conf | grep -E '^Server' | grep -v -e 'file:///packages' -e 'cpkgs\.embie\.tech/collie/' | sort -u)
 grep -vq 'omarchy\.org/' <<<"$servers" && fail "an aarch64 build downloads from outside the distro mirrors: $(grep -v 'omarchy\.org/' <<<"$servers")"
 grep -Fq 'Server = https://arm-mirror.omarchy.org/$arch/$repo' <<<"$servers" || fail "aarch64 builds do not use the Arch Linux ARM mirror"
 grep -Fq '>/etc/pacman.d/mirrorlist' "$ROOT/builder/build-iso.sh" || fail "the build container keeps the mirror its image came with"

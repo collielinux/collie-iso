@@ -57,10 +57,10 @@ target() {
     "$1" "${3:-$raw_size}" "$2"
 }
 
-# Run the tool, capturing its exit status and stderr without tripping set -e.
+# Run the tool, capturing its exit status and output without tripping set -e.
 run() {
   status=0
-  "$tool" "$@" 2>"$work/stderr" || status=$?
+  "$tool" "$@" >"$work/stdout" 2>"$work/stderr" || status=$?
 }
 
 # --- pack ------------------------------------------------------------------
@@ -117,6 +117,11 @@ done
 grep -q "(11 frames, 2 zero, 11 cached, 8 threads)" "$work/stderr" ||
   fail "write reports what it did" "$(cat "$work/stderr")"
 pass "write reports what it did"
+
+# Zero frames count too, so the last report is always the whole image.
+[[ $(tail -n 1 "$work/stdout") == "progress 1000" ]] && ! grep -vqE '^progress [0-9]+$' "$work/stdout" ||
+  fail "write reports its progress up to the whole image" "$(cat "$work/stdout")"
+pass "write reports its progress up to the whole image"
 
 # The split the installer log keeps: wall time by stage, and the workers'
 # thread-seconds by activity, which cannot add up to more than the threads had.

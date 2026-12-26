@@ -36,6 +36,7 @@ class WriteRootImageFramesTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.logged = []
+        self.progress = []
         patcher = mock.patch.object(phases_impl, "info", self.logged.append)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -50,7 +51,7 @@ class WriteRootImageFramesTest(unittest.TestCase):
         self.tool.chmod(0o755)
 
     def write(self):
-        return phases_impl._write_root_image_frames(Path("/medium/image.zst"), "/dev/mapper/root")
+        return phases_impl._write_root_image_frames(Path("/medium/image.zst"), "/dev/mapper/root", self.progress.append)
 
     def test_missing_tool_leaves_the_image_to_the_pipe(self):
         self.assertFalse(self.write())
@@ -60,6 +61,12 @@ class WriteRootImageFramesTest(unittest.TestCase):
         self.assertTrue(self.write())
         self.assertEqual(self.calls.read_text(), "write /medium/image.zst /dev/mapper/root\n")
         self.assertIn("› collie-image-write: wrote 4.67 of 6.37 GiB", self.logged)
+
+    def test_progress_is_reported_while_the_tool_runs(self):
+        self.stub(0)
+        self.tool.write_text("#!/bin/bash\necho progress 250\nsleep 0.6\necho progress 750\n")
+        self.assertTrue(self.write())
+        self.assertEqual(self.progress, [0.25, 0.75])
 
     def test_refused_image_falls_back_to_the_pipe(self):
         self.stub(2, "collie-image-write: frame 0 at byte 0: not a framed image\\n")

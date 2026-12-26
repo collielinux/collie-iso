@@ -42,9 +42,11 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import textwrap
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -76,14 +78,14 @@ def _iso_ref() -> str:
 def _default_package_targets() -> dict[str, str]:
     if _iso_ref() in {"dev", "local"}:
         return {
-            "runtime": "omarchy-dev",
-            "settings": "omarchy-settings-dev",
+            "runtime": "collie-desktop-dev",
+            "settings": "collie-settings-dev",
             "nvim": "collie-nvim",
         }
 
     return {
-        "runtime": "omarchy",
-        "settings": "omarchy-settings",
+        "runtime": "collie-desktop",
+        "settings": "collie-settings",
         "nvim": "collie-nvim",
     }
 
@@ -992,7 +994,7 @@ def _medium_bytes_read() -> int | None:
         return None
 
 
-def _write_root_image_frames(image: Path, device: str) -> bool:
+def _write_root_image_frames(image: Path, device: str, on_progress: Callable[[float], None]) -> bool:
     """Write the image with collie-image-write (builder/collie-image-write.c):
     the ISO packs it as independent 256 KiB zstd frames with a seek table,
     which N threads decode and pwrite with O_DIRECT, so the drive sees N
@@ -1000,19 +1002,34 @@ def _write_root_image_frames(image: Path, device: str) -> bool:
     990 PRO, stream in RAM). False when the tool is not on the ISO or the
     image is not one it writes (exit 2, nothing written), so the caller can
     use the pipe instead. Exit 1 is an error: the target could not be used
-    (in use, too small) or the write failed partway."""
+    (in use, too small) or the write failed partway.
+
+    on_progress gets how much of the image is written, 0..1, at most twice a
+    second: a net install downloads it here, which can take half an hour."""
     if not IMAGE_WRITE.is_file():
         return False
     with _time_step("F1.image_write (parallel frames, O_DIRECT)"):
-        proc = subprocess.run([str(IMAGE_WRITE), "write", str(image), device],
-                              stderr=subprocess.PIPE, text=True, check=False)
-    for line in proc.stderr.splitlines():
+        # stderr goes to a file: with both on pipes, the one not being read
+        # could fill up and stop the tool.
+        with tempfile.TemporaryFile("w+") as errors:
+            proc = subprocess.Popen([str(IMAGE_WRITE), "write", str(image), device],
+                                    stdout=subprocess.PIPE, stderr=errors, text=True)
+            reported = 0.0
+            for line in proc.stdout:
+                word, _, value = line.partition(" ")
+                if word == "progress" and time.monotonic() - reported >= 0.5:
+                    reported = time.monotonic()
+                    on_progress(int(value) / 1000)
+            proc.wait()
+            errors.seek(0)
+            stderr = errors.read()
+    for line in stderr.splitlines():
         info(f"› {line}")
     if proc.returncode == 2:
         info("› image-write refused the image; writing it through zstdcat | dd")
         return False
     if proc.returncode != 0:
-        raise subprocess.CalledProcessError(proc.returncode, proc.args, stderr=proc.stderr)
+        raise subprocess.CalledProcessError(proc.returncode, proc.args, stderr=stderr)
     return True
 
 
@@ -1085,7 +1102,7 @@ def _place_root_image(ctx: InstallContext) -> None:
     # the page cache: near zero when the verify left it all cached, up to the
     # whole image on a machine whose RAM could not hold it.
     medium_before = _medium_bytes_read()
-    if not _write_root_image_frames(raw_image, device):
+    if not _write_root_image_frames(raw_image, device, lambda done: _write_phase_progress(ctx, done)):
         _write_root_image_pipe(raw_image, device)
     medium_after = _medium_bytes_read()
     if medium_before is not None and medium_after is not None:
@@ -1245,7 +1262,7 @@ def _target_keyrings() -> list[str]:
     """The keyrings the target's pacman must trust. Arch Linux ARM signs every
     package in its repositories, archlinux-keyring included, with its own build
     keys, which only archlinuxarm-keyring carries; the aarch64 image holds it."""
-    keyrings = ["archlinux", "omarchy"]
+    keyrings = ["archlinux", "omarchy", "collie"]
     if platform.machine() == "aarch64":
         keyrings.append("archlinuxarm")
     return keyrings
@@ -1770,7 +1787,7 @@ TARGET_DEFERRED_BOOT_HOOKS = ("90-mkinitcpio-install.hook",)
 def _drop_archinstall_zram_conf(ctx: InstallContext) -> None:
     """Remove the zram-generator.conf archinstall's setup_swap writes directly.
 
-    omarchy-settings ships the tuning as a vendor drop-in at
+    collie-settings ships the tuning as a vendor drop-in at
     /usr/lib/systemd/zram-generator.conf.d/90-collie.conf, which outranks the
     main config file. setup_swap's generic /etc copy decides nothing and only
     implies /etc is where zram gets configured, so drop it — we still want the

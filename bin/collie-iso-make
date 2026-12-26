@@ -55,6 +55,21 @@ while [[ $# -gt 0 ]]; do
     NO_BOOT_OFFER=1
     shift
     ;;
+  --vm)
+    # A small image for virtual machines only: no hardware drivers or firmware.
+    COLLIE_ISO_VM=1
+    shift
+    ;;
+  --net)
+    # A small image that downloads the system while it installs. What it
+    # downloads is written to release/net, to be put at this URL.
+    COLLIE_NET_URL="${2:-}"
+    if [[ $COLLIE_NET_URL != https://* ]]; then
+      echo "Error: --net requires the https:// URL its files will be at" >&2
+      exit 1
+    fi
+    shift 2
+    ;;
   --debug)
     COLLIE_INSTALL_DEBUG=1
     shift
@@ -92,7 +107,7 @@ while [[ $# -gt 0 ]]; do
     ;;
   *)
     echo "Unknown option: $1"
-    echo "Usage: $0 [--no-cache] [--keep-pkg-cache] [--no-boot-offer] [--debug] [--edge] [--dev|--rc] [--local-source <collie-checkout> <pkgs-checkout>]"
+    echo "Usage: $0 [--no-cache] [--keep-pkg-cache] [--no-boot-offer] [--vm] [--net <url>] [--debug] [--edge] [--dev|--rc] [--local-source <collie-checkout> <pkgs-checkout>]"
     echo "       $0 --arch aarch64 [--edge|--rc] [--package-dir DIR] [--dev-ssh <pubkey>] [--local-source <collie-checkout> <pkgs-checkout>] [...]"
     exit 1
     ;;
@@ -194,7 +209,7 @@ BUILD_ROOT=$(realpath "${BASH_SOURCE[0]%/*}/..")
 BUILD_RELEASE_PATH="$BUILD_ROOT/release"
 mkdir -p "$BUILD_RELEASE_PATH"
 
-COLLIE_ISO_REF="${COLLIE_ISO_REF:-quattro}"
+COLLIE_ISO_REF="${COLLIE_ISO_REF:-main}"
 COLLIE_MIRROR="${COLLIE_MIRROR:-stable}"
 
 DOCKER_ARGS=(
@@ -205,10 +220,12 @@ DOCKER_ARGS=(
   -e "COLLIE_INSTALL_DEBUG=${COLLIE_INSTALL_DEBUG:-}"
   -e "COLLIE_ARCH=$COLLIE_ARCH"
   -e "COLLIE_KERNEL=$COLLIE_KERNEL"
+  -e "COLLIE_ISO_VM=${COLLIE_ISO_VM:-}"
+  -e "COLLIE_NET_URL=${COLLIE_NET_URL:-}"
   -e "COLLIE_N1X_DEV_SSH=${N1X_DEV_SSH_KEY:+1}"
   # Optional overrides of the Collie package pair build-iso.sh installs, e.g.
-  # the release recipes (collie, omarchy-settings) built from --local-source
-  # instead of the -dev ones that track quattro.
+  # the release recipes (collie-desktop, collie-settings) built from --local-source
+  # instead of the -dev ones that track main.
   -e "COLLIE_RUNTIME_PACKAGE=${COLLIE_RUNTIME_PACKAGE:-}"
   -e "COLLIE_SETTINGS_PACKAGE=${COLLIE_SETTINGS_PACKAGE:-}"
   -e "HOST_UID=$(id -u)"
@@ -223,7 +240,7 @@ DOCKER_ARGS=(
 if [[ -n $LOCAL_COLLIE_PATH ]]; then
   DOCKER_ARGS+=(
     -v "$LOCAL_COLLIE_PATH:/collie-source:ro"
-    -v "$LOCAL_PKGS_PATH:/omarchy-pkgs:ro"
+    -v "$LOCAL_PKGS_PATH:/collie-pkgs:ro"
   )
 fi
 
@@ -270,9 +287,9 @@ fi
 
 latest_iso=$(\ls -t "$BUILD_RELEASE_PATH"/*.iso | head -n1)
 if [[ $COLLIE_ARCH == aarch64 ]]; then
-  iso_ref="${latest_iso%.*}${N1X_DEV_SSH_KEY:+-devssh}-$COLLIE_ISO_REF.iso"
+  iso_ref="${latest_iso%.*}${N1X_DEV_SSH_KEY:+-devssh}-$COLLIE_ISO_REF${COLLIE_ISO_VM:+-vm}${COLLIE_NET_URL:+-net}.iso"
 else
-  iso_ref="${latest_iso%.*}-$COLLIE_ISO_REF.iso"
+  iso_ref="${latest_iso%.*}-$COLLIE_ISO_REF${COLLIE_ISO_VM:+-vm}${COLLIE_NET_URL:+-net}.iso"
 fi
 mv -f "$latest_iso" "$iso_ref"
 

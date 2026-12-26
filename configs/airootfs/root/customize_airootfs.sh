@@ -46,7 +46,9 @@ fi
 # has this script build before it gets here.
 # The installed system gets its firmware from the root image, not from here.
 fw=/usr/lib/firmware
-if [[ -d $fw ]]; then
+if [[ -f /usr/share/collie-iso/vm-only ]]; then
+  rm -rf "$fw"/*
+elif [[ -d $fw ]]; then
   before=$(du -sm "$fw" | cut -f1)
   rm -rf "$fw"/intel/iwlwifi "$fw"/intel/ibt-* "$fw"/iwlwifi-* \
     "$fw"/mediatek "$fw"/mrvl "$fw"/ath[0-9]* "$fw"/ar3k "$fw"/brcm "$fw"/cypress \
@@ -68,6 +70,12 @@ find /usr/share/locale -mindepth 1 -maxdepth 1 ! -name 'en*' ! -name locale.alia
 
 mirror=/var/cache/collie/mirror/offline
 shipped_list=/usr/share/collie-iso/offline-mirror.shipped
+
+# A net-install ISO downloads the mirror; collie-net-source mounts it here.
+if [[ -f /usr/share/collie-iso/net-source.json ]]; then
+  find "$mirror" -mindepth 1 -delete
+  exit 0
+fi
 
 [[ -f $shipped_list && -d $mirror ]] || exit 0
 

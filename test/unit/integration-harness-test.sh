@@ -92,6 +92,7 @@ take wait_for_unattended_install answer_luks_prompt
 ENCRYPT=true
 INSTALL_TIMEOUT=600
 ssh_guest() { false; }
+save_install_failure() { :; }
 ocr_screen() { echo "COLLIE"; } # the logo and nothing else, for ever
 
 echo 0 >"$work/slept"
@@ -252,7 +253,7 @@ echo "ok - pxe's NBD wait keeps to 900 s after a failed load"
 # so what the form asks for next is typed as us: on uk keys, a password
 # with an @ arrives with a " in its place.
 take_from "$ROOT/test/integration.d/factory-reset-test.sh" drive_first_boot
-take type_text
+take type_text ocr_pattern
 KB_LAYOUT=uk TYPE_LAYOUT=uk GUEST_HOSTNAME=collie-test
 wait_for_screen() { true; }
 printf '%s\n' "Select keyboard layout" "Username" "Password" "Confirm password" \

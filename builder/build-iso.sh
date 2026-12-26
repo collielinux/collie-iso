@@ -2,7 +2,7 @@
 
 set -e
 
-COLLIE_ISO_REF="${COLLIE_ISO_REF:-quattro}"
+COLLIE_ISO_REF="${COLLIE_ISO_REF:-main}"
 COLLIE_MIRROR="${COLLIE_MIRROR:-stable}"
 COLLIE_ARCH="${COLLIE_ARCH:-x86_64}"
 COLLIE_KERNEL="${COLLIE_KERNEL:-linux-omarchy}"
@@ -45,18 +45,18 @@ case "$COLLIE_ARCH" in
 esac
 
 # Edge, dev, and local-source ISOs install the dev packages explicitly. Those
-# package recipes track the quattro branch. This avoids relying on pacman's
+# package recipes track the main branch. This avoids relying on pacman's
 # provides=collie resolution and shows the real package names being tested in
-# the offline mirror and target install. Every other ref, the default quattro
+# the offline mirror and target install. Every other ref, the default main
 # build included, installs the published collie packages.
 case "$COLLIE_ISO_REF" in
   edge|dev|local)
-    : "${COLLIE_RUNTIME_PACKAGE:=omarchy-dev}"
-    : "${COLLIE_SETTINGS_PACKAGE:=omarchy-settings-dev}"
+    : "${COLLIE_RUNTIME_PACKAGE:=collie-desktop-dev}"
+    : "${COLLIE_SETTINGS_PACKAGE:=collie-settings-dev}"
     ;;
   *)
-    : "${COLLIE_RUNTIME_PACKAGE:=omarchy}"
-    : "${COLLIE_SETTINGS_PACKAGE:=omarchy-settings}"
+    : "${COLLIE_RUNTIME_PACKAGE:=collie-desktop}"
+    : "${COLLIE_SETTINGS_PACKAGE:=collie-settings}"
     ;;
 esac
 : "${COLLIE_NVIM_PACKAGE:=collie-nvim}"
@@ -130,7 +130,7 @@ if [[ $COLLIE_ARCH == aarch64 ]]; then
   # and run the repository's pinned submodule copy, patched for arm64-efi GRUB.
   pacman --noconfirm -Syu \
     arch-install-scripts dosfstools e2fsprogs erofs-utils libarchive libisoburn \
-    mtools squashfs-tools git sudo base-devel jq grub imagemagick neovim nodejs npm tree-sitter-cli btrfs-progs
+    mtools squashfs-tools cryptsetup git sudo base-devel jq grub imagemagick neovim nodejs npm tree-sitter-cli btrfs-progs
   mkarchiso_command=/tmp/mkarchiso-aarch64
   cp /archiso/archiso/mkarchiso "$mkarchiso_command"
   patch --batch --forward --fuzz=0 "$mkarchiso_command" </builder/archiso-v87-aarch64-grub.patch
@@ -149,7 +149,7 @@ else
   # so this container can be months behind the mirror it installs from. A plain
   # -Sy install is then a partial upgrade — new packages linked against a glibc
   # the container doesn't have yet.
-  pacman --noconfirm -Syu archiso git sudo base-devel jq grub imagemagick neovim nodejs npm tree-sitter-cli btrfs-progs
+  pacman --noconfirm -Syu archiso cryptsetup git sudo base-devel jq grub imagemagick neovim nodejs npm tree-sitter-cli btrfs-progs
   mkarchiso_command=mkarchiso
 fi
 
@@ -182,10 +182,10 @@ pacman-key --lsign-key 9F3E21B3409AD8BE7F052F40880D5BEFD2163444
 pacman --config "$online_pacman_conf" --noconfirm -Sy omarchy-keyring
 pacman-key --populate omarchy
 
-# Put OPR first in the container too so makepkg resolves the same overrides
-# as the online installer configuration.
+# Put [collie] and OPR first in the container too so makepkg resolves the same
+# overrides as the online installer configuration.
 if ! grep -q '^\[omarchy\]' /etc/pacman.conf; then
-  opr_section=$(awk '/^\[omarchy\]/,/^$/' "$online_pacman_conf")
+  opr_section=$(awk '/^\[(collie|omarchy)\]/ { on = 1 } on { print } /^$/ { on = 0 }' "$online_pacman_conf")
   awk -v opr="$opr_section" '/^\[core\]/ { print opr; print "" } { print }' \
     /etc/pacman.conf >/tmp/pacman-opr-first.conf
   install -m 644 /tmp/pacman-opr-first.conf /etc/pacman.conf
@@ -330,10 +330,10 @@ if [[ ${COLLIE_INSTALL_DEBUG:-} == "1" ]]; then
       git -c safe.directory=/collie-source -C /collie-source rev-parse HEAD 2>/dev/null | sed 's/^/collie_commit=/' || true
       git -c safe.directory=/collie-source -C /collie-source status --short 2>/dev/null | sed 's/^/collie_status=/' || true
     fi
-    if [[ -d /omarchy-pkgs ]]; then
-      echo "collie_pkgs_source=/omarchy-pkgs"
-      git -c safe.directory=/omarchy-pkgs -C /omarchy-pkgs rev-parse HEAD 2>/dev/null | sed 's/^/collie_pkgs_commit=/' || true
-      git -c safe.directory=/omarchy-pkgs -C /omarchy-pkgs status --short 2>/dev/null | sed 's/^/collie_pkgs_status=/' || true
+    if [[ -d /collie-pkgs ]]; then
+      echo "collie_pkgs_source=/collie-pkgs"
+      git -c safe.directory=/collie-pkgs -C /collie-pkgs rev-parse HEAD 2>/dev/null | sed 's/^/collie_pkgs_commit=/' || true
+      git -c safe.directory=/collie-pkgs -C /collie-pkgs status --short 2>/dev/null | sed 's/^/collie_pkgs_status=/' || true
     fi
   } > "$build_cache_dir/airootfs/usr/share/collie-iso/build-info"
 fi
@@ -341,7 +341,7 @@ fi
 # When --local-source is in effect, build collie* from the mounted source
 # trees and drop them in the offline mirror. Otherwise pacman -Syw below
 # downloads the published versions from the collie network mirror.
-if [[ -d /collie-source && -d /omarchy-pkgs ]]; then
+if [[ -d /collie-source && -d /collie-pkgs ]]; then
   bash /builder/build-collie-packages.sh "$offline_mirror_dir"
   LOCAL_COLLIE_BUILD=1
   # A rebuild of the same revision produces the same filename with different
@@ -349,7 +349,7 @@ if [[ -d /collie-source && -d /omarchy-pkgs ]]; then
   # --keep-pkg-cache builds) before the mirror, and a stale copy from an
   # earlier build fails the checksum against the mirror's fresh db.
   for local_package_name in \
-    "$COLLIE_RUNTIME_PACKAGE" "$COLLIE_SETTINGS_PACKAGE"; do
+    "$COLLIE_RUNTIME_PACKAGE" "$COLLIE_SETTINGS_PACKAGE" "$COLLIE_KEYRING_PACKAGE"; do
     rm -f /var/cache/pacman/pkg/"$local_package_name"-*.pkg.tar.zst{,.sig}
   done
 
@@ -370,7 +370,7 @@ if [[ -d /collie-source && -d /omarchy-pkgs ]]; then
 fi
 
 # Packages installed into the live ISO environment itself (NOT the target system).
-# The selected omarchy-settings package is needed here so its post_install hook
+# The selected collie-settings package is needed here so its post_install hook
 # drops Collie's plymouthd.conf into /etc/plymouth before mkarchiso builds the
 # live initramfs.
 if [[ $COLLIE_ARCH == aarch64 ]]; then
@@ -398,10 +398,26 @@ printf '%s\n' "${arch_packages[@]}" >> "$live_packages_file"
 # Anchored so linux-omarchy, linux-t2 and linux-firmware are untouched.
 sed -i -E '/^(linux|broadcom-wl)$/d' "$live_packages_file"
 
+# A net-install ISO is a download, so it leaves out what releng carries for
+# rescuing other systems and the installer never runs. Disk, boot, network card,
+# USB tethering and accessibility tools stay.
+if [[ -n ${COLLIE_NET_URL:-} ]]; then
+  net_excludes=(
+    b43-fwcutter bcachefs-tools bind clonezilla darkhttpd ddrescue fsarchiver gpart hyperv irssi jfsutils
+    ldns lftp linux-atm lynx man-db man-pages mc modemmanager ndisc6 nfs-utils nilfs-utils nmap open-iscsi
+    open-vm-tools openconnect openpgp-card-tools openvpn partclone partimage ppp pptpclient reflector
+    sequoia-sq tcpdump testdisk udftools virtualbox-guest-utils-nox vpnc wvdial xl2tpd
+  )
+  grep -vxF -f <(printf '%s\n' "${net_excludes[@]}") "$live_packages_file" >"$live_packages_file.net"
+  mv "$live_packages_file.net" "$live_packages_file"
+  # The configurator finds a T2 Mac with lspci, which only came along with others.
+  echo pciutils >>"$live_packages_file"
+fi
+
 # Build the offline mirror: everything pacstrap might want during the target
 # install. With --local-source, the collie* packages we just built are
 # already in the mirror and we filter them out below. Without it, pacman -Syw
-# pulls the published omarchy* from the network mirror like any other package.
+# pulls the published collie-desktop and collie-settings from the network mirror like any other package.
 if [[ -d /collie-source ]]; then
   base_pkg_lists=(/collie-source/install/collie-base.packages /collie-source/install/collie-other.packages)
   setup_form=/collie-source/install/provisioning/setup-form.sh
@@ -505,6 +521,8 @@ if [[ $COLLIE_ARCH == aarch64 ]]; then
 fi
 
 mkdir -p "$build_cache_dir/airootfs/usr/share/collie-iso"
+# customize_airootfs.sh reads this to leave out the live system's firmware.
+[[ -z ${COLLIE_ISO_VM:-} ]] || : >"$build_cache_dir/airootfs/usr/share/collie-iso/vm-only"
 cp "${base_pkg_lists[0]}" "$build_cache_dir/airootfs/usr/share/collie-iso/collie-base.packages"
 cp "${base_pkg_lists[1]}" "$build_cache_dir/airootfs/usr/share/collie-iso/collie-other.packages"
 shipped_lists=(collie-base.packages collie-other.packages)
@@ -681,14 +699,14 @@ if [[ $COLLIE_ARCH == aarch64 ]]; then
 fi
 
 # Leaving the local builds out of the download also leaves out what they
-# depend on, so a dependency no package list names (omarchy-dev's
+# depend on, so a dependency no package list names (collie-desktop-dev's
 # collie-themes-intros) would be missing from the mirror. Name each one,
-# except what the local builds provide themselves (omarchy-settings-dev's
+# except what the local builds provide themselves (collie-settings-dev's
 # collie-security-functions): asked for by name, pacman would fetch the
 # published provider on top of the local build.
 if [[ -n ${LOCAL_COLLIE_BUILD:-} ]]; then
   local_pkginfo=$(
-    for pkg in "$COLLIE_RUNTIME_PACKAGE" "$COLLIE_SETTINGS_PACKAGE"; do
+    for pkg in "$COLLIE_RUNTIME_PACKAGE" "$COLLIE_SETTINGS_PACKAGE" "$COLLIE_KEYRING_PACKAGE"; do
       for archive in "$offline_mirror_dir/$pkg"-[0-9]*.pkg.tar.*; do
         [[ $archive == *.sig ]] || bsdtar -xOf "$archive" .PKGINFO
       done
@@ -712,7 +730,8 @@ if [[ -n ${LOCAL_COLLIE_BUILD:-} ]]; then
     printf '%s\n' "${all_packages[@]}" |
       grep -Fxv \
         -e "$COLLIE_RUNTIME_PACKAGE" \
-        -e "$COLLIE_SETTINGS_PACKAGE" || true
+        -e "$COLLIE_SETTINGS_PACKAGE" \
+        -e "$COLLIE_KEYRING_PACKAGE" || true
   )
   # They are in the image, so never shipped; and the online db the closure is
   # resolved against does not know the local builds.
@@ -720,7 +739,8 @@ if [[ -n ${LOCAL_COLLIE_BUILD:-} ]]; then
     printf '%s\n' "${target_packages[@]}" |
       grep -Fxv \
         -e "$COLLIE_RUNTIME_PACKAGE" \
-        -e "$COLLIE_SETTINGS_PACKAGE" || true
+        -e "$COLLIE_SETTINGS_PACKAGE" \
+        -e "$COLLIE_KEYRING_PACKAGE" || true
   )
 fi
 
@@ -839,12 +859,12 @@ mapfile -t required_package_files <<< "$resolved_package_files"
 # The online transaction intentionally excludes packages built from the local
 # checkouts. Add those exact artifacts back to the keep-set after verifying
 # that the local build left exactly one file for each selected package name.
-# The settings package is a live ISO package; the runtime package is only in
+# The settings package is a live ISO package; the runtime and keyring are only in
 # the image now, but keeping both in the mirror leaves collie-apply-system
 # able to resolve them like any published build.
 if [[ -n ${LOCAL_COLLIE_BUILD:-} ]]; then
   for local_package_name in \
-    "$COLLIE_RUNTIME_PACKAGE" "$COLLIE_SETTINGS_PACKAGE"; do
+    "$COLLIE_RUNTIME_PACKAGE" "$COLLIE_SETTINGS_PACKAGE" "$COLLIE_KEYRING_PACKAGE"; do
     local_package_file=""
     for candidate in "$offline_mirror_dir/$local_package_name-"*.pkg.tar.*; do
       [[ -f $candidate && $candidate != *.sig ]] || continue
@@ -945,7 +965,7 @@ rm -f "$build_cache_dir/airootfs/var/cache/collie/rootfs/collie-root.btrfs"*
 
 image_localdb=/tmp/collie-root-image-localdb
 echo "[timing] root image start $(date +%s)"
-COLLIE_IMAGE_LOCALDB_COPY="$image_localdb" COLLIE_IMAGE_SYNC_DBS=/tmp/offlinedb/sync \
+COLLIE_IMAGE_LOCALDB_COPY="$image_localdb" COLLIE_IMAGE_VM="${COLLIE_ISO_VM:-}" COLLIE_IMAGE_SYNC_DBS=/tmp/offlinedb/sync \
   COLLIE_RENAMED_PACKAGES="$renamed_list" COLLIE_UNRESOLVED_PACKAGES="$unresolved_list" \
   bash /builder/build-root-image.sh "$image_pacman_conf" "$root_image" "${image_packages[@]}"
 echo "[timing] root image end $(date +%s)"
@@ -993,6 +1013,13 @@ image_package_index() {
     awk '/^%NAME%$/ { getline n } /^%VERSION%$/ { getline v; print n "\t" v }' "$desc"
   done
 }
+#
+# A virtual machine has none of the hardware collie-other.packages and the
+# platform lists serve, so a --vm image ships only what archinstall may add.
+if [[ -n ${COLLIE_ISO_VM:-} ]]; then
+  mapfile -t target_packages < <(grep -hv '^#\|^$' "$archinstall_packages_file")
+  [[ $COLLIE_ARCH != aarch64 ]] || target_packages+=(archlinuxarm-keyring)
+fi
 #
 # And of what the image lacks, only what an install can reach: the dependency
 # closure of the names it can ask for. The rest is the live system's own
@@ -1127,6 +1154,46 @@ for platform_list in "$build_cache_dir"/airootfs/usr/share/collie-iso/collie-bas
     >"$build_cache_dir/airootfs/usr/share/collie-iso/expected-packages.$platform"
   echo "Target install on $platform resolves to $expected_packages packages."
 done
+
+# A net-install ISO (--net) leaves the root image and the shipped mirror out.
+# They go into one squashfs, written to /out/net in parts for the caller to put
+# at $COLLIE_NET_URL, and the live system mounts it from there
+# (collie-net-source). The ISO carries the root hash of its dm-verity tree, so
+# it only ever installs the files built with it.
+net_source="$build_cache_dir/airootfs/usr/share/collie-iso/net-source.json"
+rm -f "$net_source"
+if [[ -n ${COLLIE_NET_URL:-} ]]; then
+  net_dir=/out/net
+  net_stage="$build_cache_dir/net"
+  net_payload="$net_dir/collie-net"
+  rm -rf "$net_dir" "$net_stage"
+  mkdir -p "$net_dir" "$net_stage/mirror"
+  mv "$root_image" "$net_stage/"
+  # An empty file for the downloaded one to be mounted over.
+  : >"$root_image"
+  (cd "$offline_mirror_dir" && { mirror_files; echo offline.db; } | xargs -d '\n' cp -Lt "$net_stage/mirror")
+  # Nothing on the medium is left for the boot-time hashers to check.
+  rm -f "$root_image.sha256" "$mirror_sums"
+
+  # The contents are compressed already.
+  mksquashfs "$net_stage" "$net_payload" -noD -noF -b 1M -all-root -no-xattrs -no-progress -quiet
+  rm -rf "$net_stage"
+  net_data_bytes=$(stat -c %s "$net_payload")
+  (( net_data_bytes % 4096 == 0 )) || { echo "ERROR: $net_payload is not a whole number of blocks" >&2; exit 1; }
+  net_root_hash=$(veritysetup format "$net_payload" "$net_payload" --data-block-size=4096 --hash-block-size=4096 \
+    --data-blocks=$((net_data_bytes / 4096)) --hash-offset="$net_data_bytes" | awk '/^Root hash:/ { print $3 }')
+  [[ $net_root_hash =~ ^[0-9a-f]{64}$ ]] || { echo "ERROR: veritysetup gave no root hash" >&2; exit 1; }
+
+  # GitHub takes release files of less than 2 GiB.
+  split --bytes=1900M --numeric-suffixes "$net_payload" "$net_payload."
+  rm "$net_payload"
+  for part in "$net_payload".*; do
+    jq -n --arg name "${part##*/}" --argjson size "$(stat -c %s "$part")" '{$name, $size}'
+  done | jq -s --arg url "$COLLIE_NET_URL" --arg root_hash "$net_root_hash" --argjson hash_offset "$net_data_bytes" \
+    '{$url, $root_hash, $hash_offset, parts: .}' >"$net_source"
+  echo "Net install source:"
+  cat "$net_source"
+fi
 
 # Live ISO uses the same offline pacman.conf.
 cp "$build_cache_dir/pacman-offline.conf" "$build_cache_dir/airootfs/etc/pacman.conf"

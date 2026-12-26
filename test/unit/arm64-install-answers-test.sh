@@ -33,7 +33,7 @@ set -euo pipefail
 PATH="$WORK/bin:$PATH"
 state=$WORK iso=/nonexistent.iso
 eval "$ANSWERS"
-RUNTIME_PACKAGE=omarchy SETTINGS_PACKAGE=omarchy-settings
+RUNTIME_PACKAGE=collie-desktop SETTINGS_PACKAGE=collie-settings
 build_cidata
 EOF
 WORK=$work ANSWERS=$answers ROOT=$ROOT bash "$work/answers.sh" >"$work/build.log" 2>&1 ||

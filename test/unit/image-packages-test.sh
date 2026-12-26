@@ -27,7 +27,7 @@ build_cache_dir=$work/cache
 mkdir -p "$build_cache_dir/airootfs/usr/share/collie-iso"
 printf '%s\n' hyprland snapper >"$build_cache_dir/airootfs/usr/share/collie-iso/collie-base.packages"
 image_arch_packages=()
-COLLIE_RUNTIME_PACKAGE=omarchy COLLIE_SETTINGS_PACKAGE=omarchy-settings COLLIE_NVIM_PACKAGE=collie-nvim COLLIE_SCREENSAVER_PACKAGE=collie-screensaver COLLIE_KEYRING_PACKAGE=collie-keyring COLLIE_SHEAR_PACKAGE=shear COLLIE_TALLY_PACKAGE=tally COLLIE_SNIP_PACKAGE=snip
+COLLIE_RUNTIME_PACKAGE=collie-desktop COLLIE_SETTINGS_PACKAGE=collie-settings COLLIE_NVIM_PACKAGE=collie-nvim COLLIE_SCREENSAVER_PACKAGE=collie-screensaver COLLIE_KEYRING_PACKAGE=collie-keyring COLLIE_SHEAR_PACKAGE=shear COLLIE_TALLY_PACKAGE=tally COLLIE_SNIP_PACKAGE=snip
 
 mapfile -t image < <(image_package_list)
 has() { printf '%s\n' "${image[@]}" | grep -qxF "$1"; }
@@ -45,7 +45,7 @@ for pkg in alsa-firmware sof-firmware tailscale; do
     fail=1
   fi
 done
-for pkg in amd-ucode intel-ucode linux-omarchy linux-omarchy-headers base linux-firmware hyprland omarchy; do
+for pkg in amd-ucode intel-ucode linux-omarchy linux-omarchy-headers base linux-firmware hyprland collie-desktop; do
   has "$pkg" || { echo "the image lacks $pkg, which every install gets"; fail=1; }
 done
 (( fail == 0 )) || exit 1

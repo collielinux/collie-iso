@@ -26,7 +26,7 @@ newer() { [ "$(root stat -c %Y "$1")" -ge "$booted" ]; } # written by this boot
 check "the system reaches running or degraded" \
   sh -c 's=$(timeout 120 systemctl is-system-running --wait); [ "$s" = running ] || [ "$s" = degraded ]'
 check "no unit failed" sh -c '[ -z "$(systemctl --failed --no-legend)" ]'
-check "a desktop session is logged in" sh -c 'for i in $(seq 1 60); do pgrep -x Hyprland && exit 0; sleep 0.5; done; exit 1'
+check "a desktop session is logged in" sh -c 'for i in $(seq 1 60); do pgrep -x niri && exit 0; sleep 0.5; done; exit 1'
 check "the machine ID is the one this boot was given" [ "$(cat /etc/machine-id)" = "$WANT_ID" ]
 check "the journal holds this machine only" [ "$(root ls /var/log/journal | tr '\n' ' ')" = "$WANT_ID " ]
 check "SSH refuses passwords" sh -c "printf '%s\n' '$PW' | sudo -S -p '' sshd -T | grep -qix 'passwordauthentication no'"
@@ -100,6 +100,6 @@ check "the rebuild leaves the boot menu's entries as they were" sh -c '[ -n "$1"
 check "the rebuild changed what Limine boots by default" sh -c '[ -n "$2" ] && [ "$1" != "$2" ]' - "$before" "$after"
 check "Limine's default entry loads what the rebuild made, as hashed" loadable <<<"$after"
 loadable <<<"$after" || unloadable "$after"
-echo "omarchy $(pacman -Q omarchy 2>/dev/null | cut -d' ' -f2), kernel $(uname -r), $(systemd-analyze | head -1)"
+echo "collie-desktop $(pacman -Q collie-desktop 2>/dev/null | cut -d' ' -f2), kernel $(uname -r), $(systemd-analyze | head -1)"
 exit $fail
 GUEST

@@ -1,5 +1,5 @@
 # Commands that Collie's own scripts (bin/, install/, migrations/ in the
-# omarchy package) invoke and that must therefore exist on every installed
+# collie-desktop package) invoke and that must therefore exist on every installed
 # system. Most of them arrive as dependencies of something else, which is how
 # Ubuntu lost curl and xxd from its 26.04 minimal images: a package nobody
 # had listed vanished when the package that dragged it in was dropped. This

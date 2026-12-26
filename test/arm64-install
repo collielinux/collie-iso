@@ -55,7 +55,7 @@ GUEST_USER=collie GUEST_PASSWORD=collie GUEST_HOSTNAME=collie-arm64
 BASE_DIR=$state SSH_KEY=$state/id_ed25519 CIDATA_IMG=$state/cidata.img
 ssh-keygen -q -t ed25519 -N '' -C arm64-install -f "$SSH_KEY"
 # The harness's own functions, so the two cannot drift apart: detect_packages
-# names the runtime the ISO's channel installs (omarchy-dev on edge, collie on
+# names the runtime the ISO's channel installs (collie-desktop-dev on edge, collie on
 # rc and stable), and build_cidata ends by writing the image; the
 # architecture's answers are changed and it is redone.
 eval "$(sed -n '/^detect_packages() {$/,/^}$/p' "$ROOT/test/integration.d/base-test.sh")"
@@ -175,7 +175,7 @@ check() { # description, then a command run in the guest that must succeed
   check "the system reaches running or degraded" \
     's=$(timeout 180 systemctl is-system-running --wait); [ "$s" = running ] || [ "$s" = degraded ]'
   check "no unit failed" '[ -z "$(systemctl --failed --no-legend)" ]'
-  check "the desktop is up: Hyprland is running" 'for i in $(seq 1 60); do pgrep -x Hyprland && exit 0; sleep 1; done; exit 1'
+  check "the desktop is up: Niri is running" 'for i in $(seq 1 60); do pgrep -x niri && exit 0; sleep 1; done; exit 1'
   check "it runs the kernel it was told to install" \
     "pacman -Qo /usr/lib/modules/\$(uname -r) | grep -q ' ${KERNEL:-linux-omarchy} '"
   check "the user can use sudo" "echo $GUEST_PASSWORD | sudo -S -p '' true"
@@ -186,7 +186,7 @@ check() { # description, then a command run in the guest that must succeed
   check "Node waits for its first use, or came from the ISO for this architecture" \
     'node=$(ls ~/.local/share/mise/installs/node/*/bin/node 2>/dev/null | head -n 1); if [ -n "$node" ]; then file -bL "$node" | grep -q aarch64; else [ -x ~/.local/share/mise/shims/node ]; fi'
   check "packages come from Collie's mirror and nowhere else" \
-    "grep -q '^Server.*omarchy\.org' /etc/pacman.d/mirrorlist && ! grep '^Server' /etc/pacman.d/mirrorlist | grep -vq 'omarchy\.org'"
+    "grep -q '^Server.*collie-desktop\.org' /etc/pacman.d/mirrorlist && ! grep '^Server' /etc/pacman.d/mirrorlist | grep -vq 'collie-desktop\.org'"
   if [[ -n ${PLATFORM:-} ]]; then
     # The machine's own word for what it is, which every platform-specific
     # step of the install and of the system after it goes by.
@@ -203,7 +203,7 @@ check() { # description, then a command run in the guest that must succeed
 failures=$(grep -c '^not ok' "$out/checks" || true)
 guest 'uname -r; cat /proc/cmdline; systemctl --failed --no-legend; grep -E "^Server" /etc/pacman.d/mirrorlist' >"$out/facts" 2>&1 || true
 # What a nightly says it published: the Collie package, then the kernel.
-guest 'pacman -Q omarchy-dev omarchy 2>/dev/null; uname -r' >"$out/packages.txt" 2>/dev/null || true
+guest 'pacman -Q collie-desktop-dev collie-desktop 2>/dev/null; uname -r' >"$out/packages.txt" 2>/dev/null || true
 # The timings the x86_64 test reports: the installer's own, and this boot's.
 guest "echo $GUEST_PASSWORD | sudo -S -p '' cat /var/log/collie-install-timing.json" >"$out/collie-install-timing.json" 2>/dev/null || true
 guest 'systemd-analyze' >"$out/first-boot-systemd-analyze.txt" 2>/dev/null || true

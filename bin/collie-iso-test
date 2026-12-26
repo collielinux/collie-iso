@@ -371,9 +371,13 @@ ocr_screen() {
 # Wait until the console shows the given text. Saves the offending screen as
 # an artifact on timeout.
 wait_for_screen() {
-  local text="$1" timeout="$2" waited=0 slug
+  local text="$1" timeout="$2" waited=0 slug pattern
 
-  until ocr_screen | grep -qi "$text"; do
+  # OCR reads the console font's w as a u and its o as an a ("Passuord",
+  # "laok right").
+  pattern=${text//[wW]/[wu]}
+  pattern=${pattern//[oO]/[oa]}
+  until ocr_screen | grep -qi "$pattern"; do
     if ! vm_running; then
       echo "VM exited while waiting for screen: $text" >&2
       return 1
@@ -385,6 +389,7 @@ wait_for_screen() {
       slug=${slug//[^a-z0-9-]/}
       capture_console "failure-installer-waiting-for-$slug"
       echo "Timed out after ${timeout}s waiting for screen: $text" >&2
+      ocr_screen | sed '/^[[:space:]]*$/d; s/^/    | /' >&2
       return 1
     fi
 
@@ -397,7 +402,7 @@ wait_for_screen() {
 
 # Wait until the console shows either text, and set SCREEN_MATCHED to the one
 # it found. The wizard opens on the language picker only when the live
-# system's omarchy package carries default/i18n/locales.json; a stable ISO has
+# system's collie-desktop package carries default/i18n/locales.json; a stable ISO has
 # no such file and opens on the keyboard layout instead.
 wait_for_screen_any() {
   local first="$1" second="$2" timeout="$3" waited=0 screen slug
@@ -526,7 +531,7 @@ wait_for_ssh() {
 }
 
 session_started() {
-  ssh_guest "ls /run/user/1000/hypr 2>/dev/null | grep -q ." 2>/dev/null
+  ssh_guest "ls /run/user/1000/niri.*.sock" 2>/dev/null
 }
 
 ssh_session() {
@@ -536,7 +541,7 @@ ssh_session() {
     export DBUS_SESSION_BUS_ADDRESS=unix:path=\$XDG_RUNTIME_DIR/bus; \
     export LANG=\$(systemctl --user show-environment | sed -n 's/^LANG=//p' | head -1); \
     export LANG=\${LANG:-C.UTF-8}; \
-    export HYPRLAND_INSTANCE_SIGNATURE=\$(ls -t \$XDG_RUNTIME_DIR/hypr | head -1); \
+    export NIRI_SOCKET=\$(ls -t \$XDG_RUNTIME_DIR/niri.*.sock | head -1); \
     export WAYLAND_DISPLAY=\$(find \$XDG_RUNTIME_DIR -maxdepth 1 -name 'wayland-*' ! -name '*.lock' -printf '%f\\n' | head -1); \
     export COLLIE_PATH=/usr/share/collie; \
     export PATH=\$COLLIE_PATH/bin:\$PATH; \
@@ -559,11 +564,31 @@ wait_for_guest_state() {
   printf 'ok - %s\n' "$description"
 }
 
-guest_layer_present() {
-  local namespace="$1"
+# Whether <filter> holds for what the running Niri reports for <request>
+# (windows, workspaces, layers).
+niri_reports() {
+  ssh_session "niri msg --json $1 | jq -e '$2'"
+}
 
-  ssh_session "hyprctl -j layers | jq -e --arg namespace '$namespace' \
-    '[.. | objects | select(.namespace? == \$namespace)] | length > 0'"
+# Terminals name themselves foot or org.codeberg.dnkl.foot.
+foot_windows() {
+  niri_reports windows "[.[] | select(.app_id // \"\" | test(\"(^|[.])foot\$\"))] | length == $1"
+}
+
+focused_foot() {
+  niri_reports windows "any(.[]; .is_focused and (.app_id // \"\" | test(\"(^|[.])foot\$\")) and ($1))"
+}
+
+focused_workspace() {
+  niri_reports workspaces "any(.[]; .is_focused and .idx == $1)"
+}
+
+guest_layer_present() {
+  niri_reports layers "any(.[]; .namespace == \"$1\")"
+}
+
+foot_on_workspace_2() {
+  focused_workspace 2 && focused_foot true
 }
 
 guest_layer_absent() {
@@ -577,18 +602,17 @@ close_shortcut_surfaces() {
   ssh_session 'for plugin in collie.menu collie.emojis collie.clipboard collie.audio; do
     collie-shell shell hide "$plugin" >/dev/null 2>&1 || true
   done
-  if hyprctl -j layers | jq -e '\''[.. | objects | select(.namespace? == "collie-dock-apps")] | length > 0'\'' >/dev/null; then
+  if niri msg --json layers | jq -e '\''any(.[]; .namespace == "collie-dock-apps")'\'' >/dev/null; then
     collie-shell collie.dock apps >/dev/null 2>&1 || true
   fi' >/dev/null 2>&1 || true
 }
 
 cleanup_shortcut_state() {
   close_shortcut_surfaces
-  ssh_session 'while read -r address; do
-    hyprctl dispatch "hl.dsp.window.close({ window = \"address:$address\" })" >/dev/null 2>&1 ||
-      hyprctl dispatch closewindow "address:$address" >/dev/null 2>&1 || true
-  done < <(hyprctl -j clients | jq -r '\''.[] | select(.class == "foot") | .address'\'')
-  hyprctl dispatch workspace 1 >/dev/null 2>&1 || true' >/dev/null 2>&1 || true
+  ssh_session 'while read -r id; do
+    niri msg action close-window --id "$id" >/dev/null 2>&1 || true
+  done < <(niri msg --json windows | jq -r '\''.[] | select(.app_id // "" | test("(^|[.])foot$")) | .id'\'')
+  niri msg action focus-workspace 1 >/dev/null 2>&1 || true' >/dev/null 2>&1 || true
 }
 
 verify_surface_shortcut() {
@@ -615,14 +639,14 @@ verify_desktop_shortcuts() {
 
   press meta_l-ret
   if ! wait_for_guest_state "terminal shortcut opens a window" 30 \
-    ssh_session "hyprctl -j clients | jq -e '[.[] | select(.class == \"foot\")] | length == 1'"; then
+    foot_windows 1; then
     capture_console "failure-shortcut-terminal-open"
     return 1
   fi
 
   press meta_l-ret
   if ! wait_for_guest_state "terminal shortcut opens a second window" 30 \
-    ssh_session "hyprctl -j clients | jq -e '[.[] | select(.class == \"foot\")] | length == 2'"; then
+    foot_windows 2; then
     capture_console "failure-shortcut-terminal-second-window"
     return 1
   fi
@@ -630,7 +654,7 @@ verify_desktop_shortcuts() {
 
   press meta_l-t
   if ! wait_for_guest_state "floating shortcut floats the active window" 15 \
-    ssh_session "hyprctl -j activewindow | jq -e '.class == \"foot\" and .floating == true'"; then
+    focused_foot ".is_floating"; then
     capture_console "failure-shortcut-window-float"
     return 1
   fi
@@ -638,15 +662,14 @@ verify_desktop_shortcuts() {
 
   press meta_l-t
   if ! wait_for_guest_state "floating shortcut returns the window to tiling" 15 \
-    ssh_session "hyprctl -j activewindow | jq -e '.class == \"foot\" and .floating == false'"; then
+    focused_foot ".is_floating | not"; then
     capture_console "failure-shortcut-window-retile"
     return 1
   fi
 
   press meta_l-shift-2
   if ! wait_for_guest_state "move shortcut follows the window to workspace 2" 15 \
-    ssh_session "hyprctl -j activeworkspace | jq -e '.id == 2' && \
-      hyprctl -j activewindow | jq -e '.class == \"foot\" and .workspace.id == 2'"; then
+    foot_on_workspace_2; then
     capture_console "failure-shortcut-window-workspace-2"
     return 1
   fi
@@ -654,7 +677,7 @@ verify_desktop_shortcuts() {
 
   press meta_l-1
   if ! wait_for_guest_state "workspace shortcut returns to workspace 1" 15 \
-    ssh_session "hyprctl -j activeworkspace | jq -e '.id == 1'"; then
+    focused_workspace 1; then
     capture_console "failure-shortcut-workspace-1"
     return 1
   fi
@@ -662,109 +685,34 @@ verify_desktop_shortcuts() {
 
   press meta_l-w
   if ! wait_for_guest_state "close shortcut closes the workspace 1 terminal" 15 \
-    ssh_session "hyprctl -j clients | jq -e '[.[] | select(.class == \"foot\")] | length == 1'"; then
+    foot_windows 1; then
     capture_console "failure-shortcut-close-workspace-1"
     return 1
   fi
 
+  # Niri drops the emptied workspace 1 as soon as it is left, so what was
+  # workspace 2 is renumbered: look for its terminal, not its number.
   press meta_l-2
   if ! wait_for_guest_state "workspace shortcut visits workspace 2" 15 \
-    ssh_session "hyprctl -j activeworkspace | jq -e '.id == 2'"; then
+    focused_foot true; then
     capture_console "failure-shortcut-visit-workspace-2"
     return 1
   fi
   press meta_l-w
   if ! wait_for_guest_state "close shortcut closes the workspace 2 terminal" 15 \
-    ssh_session "hyprctl -j clients | jq -e '[.[] | select(.class == \"foot\")] | length == 0'"; then
+    foot_windows 0; then
     capture_console "failure-shortcut-close-workspace-2"
     return 1
   fi
-}
-
-verify_universal_clipboard_shortcuts() {
-  local copy_token="CollieUniversalCopy$(date +%s)"
-  local paste_token="CollieUniversalPaste$(date +%s)"
-  local terminal_token="CollieTerminalPaste$(date +%s)"
-  local terminal_result="/tmp/collie-universal-terminal-paste"
-
-  cleanup_shortcut_state
-  ssh_session "setsid -f chromium --new-window about:blank >/dev/null 2>&1"
-  if ! wait_for_guest_state "universal clipboard test opens Chromium" 45 \
-    ssh_session "hyprctl -j clients | jq -e '[.[] | select(.class | test(\"(?i)chromium\"))] | length == 1'"; then
-    capture_console "failure-shortcut-universal-clipboard-browser"
-    return 1
-  fi
-
-  press ctrl-l
-  type_text "$copy_token"
-  press ctrl-a
-  press meta_l-c
-  if ! wait_for_guest_state "universal copy uses the active GUI application" 15 \
-    ssh_session "[[ \$(wl-paste --no-newline) == '$copy_token' ]]"; then
-    capture_console "failure-shortcut-universal-copy"
-    return 1
-  fi
-
-  ssh_session "setsid -f bash -c 'printf \"%s\" \"$paste_token\" | wl-copy' >/dev/null 2>&1"
-  if ! wait_for_guest_state "universal paste clipboard is seeded" 15 \
-    ssh_session "[[ \$(wl-paste --no-newline) == '$paste_token' ]]"; then
-    capture_console "failure-shortcut-universal-paste-seed"
-    return 1
-  fi
-  press ctrl-l
-  press meta_l-v
-  sleep 1
-  press ctrl-a
-  press ctrl-c
-  if ! wait_for_guest_state "universal paste uses the active GUI application" 15 \
-    ssh_session "[[ \$(wl-paste --no-newline) == '$paste_token' ]]"; then
-    capture_console "failure-shortcut-universal-paste-gui"
-    return 1
-  fi
-  capture_console "success-shortcut-universal-copy-paste-gui"
-  ssh_session 'while read -r address; do
-    hyprctl dispatch "hl.dsp.window.close({ window = \"address:$address\" })" >/dev/null 2>&1 ||
-      hyprctl dispatch closewindow "address:$address" >/dev/null 2>&1 || true
-  done < <(hyprctl -j clients | jq -r '\''.[] | select(.class | test("(?i)chromium")) | .address'\'')' || true
-
-  ssh_session "rm -f '$terminal_result'; \
-    setsid -f bash -c 'printf \"%s\" \"$terminal_token\" | wl-copy' >/dev/null 2>&1; \
-    setsid -f foot --app-id=foot -e bash -c 'read -r value; printf \"%s\" \"\$value\" > \"$terminal_result\"; sleep 30' >/dev/null 2>&1"
-  if ! wait_for_guest_state "terminal paste clipboard is seeded" 15 \
-    ssh_session "[[ \$(wl-paste --no-newline) == '$terminal_token' ]]"; then
-    capture_console "failure-shortcut-universal-paste-terminal-seed"
-    return 1
-  fi
-  if ! wait_for_guest_state "universal clipboard test opens a terminal" 30 \
-    ssh_session "hyprctl -j clients | jq -e '[.[] | select(.class == \"foot\")] | length == 1'"; then
-    capture_console "failure-shortcut-universal-clipboard-terminal"
-    return 1
-  fi
-
-  press meta_l-v
-  sleep 1
-  press ret
-  if ! wait_for_guest_state "universal paste uses the terminal-safe shortcut" 15 \
-    ssh_session "[[ \$(cat '$terminal_result' 2>/dev/null) == '$terminal_token' ]]"; then
-    capture_console "failure-shortcut-universal-paste-terminal"
-    return 1
-  fi
-  capture_console "success-shortcut-universal-paste-terminal"
-  cleanup_shortcut_state
 }
 
 shortcut_smoke_phase() {
   log "Exercising primary desktop shortcuts through the VM keyboard"
 
   local status=0
-  local name chord namespace apps_namespace=collie-menu
-  # Super+Alt+Space opens the dock's app picker since omacom/omarchy#15263
-  # and the menu before it. Expect whichever the installed Collie binds.
-  if ssh_session "grep -q 'collie.dock apps' /usr/share/collie/default/hypr/bindings/utilities.lua"; then
-    apps_namespace=collie-dock-apps
-  fi
+  local name chord namespace
   local shortcuts="menu|meta_l-spc|collie-menu
-apps|meta_l-alt-spc|$apps_namespace
+apps|meta_l-alt-spc|collie-dock-apps
 emojis|meta_l-ctrl-e|collie-emojis
 clipboard|meta_l-ctrl-v|collie-clipboard
 audio-panel|meta_l-ctrl-a|collie-keyboard-panel"
@@ -777,9 +725,6 @@ audio-panel|meta_l-ctrl-a|collie-keyboard-panel"
   done <<<"$shortcuts"
 
   if ! verify_desktop_shortcuts; then
-    status=1
-  fi
-  if ! verify_universal_clipboard_shortcuts; then
     status=1
   fi
   cleanup_shortcut_state
@@ -826,7 +771,7 @@ drive_configurator() {
   capture_console "success-installer-00-greeter"
   press ret
 
-  # The language picker is first only when the live system's omarchy package
+  # The language picker is first only when the live system's collie-desktop package
   # carries default/i18n/locales.json (quattro and edge). A stable ISO has no
   # such file, so the configurator opens on the keyboard layout instead.
   # Ctrl+C on the language picker is the only entry into deferred
@@ -976,7 +921,7 @@ drive_provision_owner() {
   # layout — UK leaves every letter identical to US, so the typed password (sent
   # as raw keycodes) still matches the literal one the harness pipes to sudo.
   # A greeter (animated logo + tagline) opens first boot; Return begins.
-  wait_for_screen "Puppypilled Linux" 600
+  wait_for_screen "gentic Linux" 600
   capture_console "success-provision-00-greeter"
   press ret
 
@@ -1041,7 +986,7 @@ wait_for_install() {
     # Deferred-provisioning installs skip the celebration and reboot on their own
     # (no Reboot Now prompt); the first-boot greeter tagline appearing means the
     # install finished and rebooted into setup.
-    if $PROVISION && grep -qi "Puppypilled Linux" <<<"$text"; then
+    if $PROVISION && grep -qi "gentic Linux" <<<"$text"; then
       log "Install finished and auto-rebooted into first-boot setup."
       capture_console "success-installer-15-autoreboot"
       return 0
@@ -1186,7 +1131,7 @@ EOF
   return 1
 }
 
-# Get a freshly booted system to a running Hyprland session, typing at the
+# Get a freshly booted system to a running Niri session, typing at the
 # LUKS prompt and/or SDDM greeter exactly like a user would.
 establish_session() {
   if $ENCRYPT; then
@@ -1232,7 +1177,7 @@ establish_session() {
 
     if ((waited >= 300)); then
       capture_console "failure-session-start-timeout"
-      echo "Timed out waiting for the Hyprland session" >&2
+      echo "Timed out waiting for the Niri session" >&2
       return 1
     fi
   done

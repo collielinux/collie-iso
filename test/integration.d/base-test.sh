@@ -191,6 +191,11 @@ qmp() {
 }
 
 screendump() {
+  # QEMU has no picture of its own to dump while the guest draws with OpenGL.
+  if [[ -n ${XVFB_PID:-} ]]; then
+    magick import -display "$GL_DISPLAY" -window root "$1" 2>/dev/null || true
+    return
+  fi
   qmp "\"screendump\", \"arguments\": {\"filename\": \"$1\"}" >/dev/null
 }
 
@@ -269,6 +274,7 @@ cleanup() {
   [[ -n $HTTP_PID ]] && kill "$HTTP_PID" 2>/dev/null || true
   vm_running && log "Stopping test VM"
   stop_vm
+  [[ -n ${XVFB_PID:-} ]] && kill "$XVFB_PID" 2>/dev/null || true
   rm -f "$RUN_DIR/.screen.ppm" "$RUN_DIR/.screen.png"
   open_screenshots
   rmdir "$RUN_DIR" 2>/dev/null || true
@@ -277,9 +283,36 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Niri refuses to draw without a 3D-capable GPU, so a scenario that needs the
+# desktop sets VM_GL=true. The VM then gets a virtio GPU with 3D, which QEMU
+# renders on the host's CPU into a virtual X display; the host needs no GPU.
+GL_DISPLAY=:77
+
+start_gl_display() {
+  [[ -z ${XVFB_PID:-} ]] || return 0
+  Xvfb "$GL_DISPLAY" -screen 0 1920x1200x24 +extension GLX >"$RUN_DIR/xvfb.log" 2>&1 &
+  XVFB_PID=$!
+  local waited=0
+  until [[ -S /tmp/.X11-unix/X${GL_DISPLAY#:} ]]; do
+    if ((waited >= 50)) || ! kill -0 "$XVFB_PID" 2>/dev/null; then
+      echo "Xvfb did not start: $(cat "$RUN_DIR/xvfb.log")" >&2
+      return 1
+    fi
+    sleep 0.1
+    ((waited += 1))
+  done
+}
+
 start_vm() {
   local disk="$1" serial="$2"
   shift 2
+
+  local display_args=(-device virtio-vga -display none) display_env=()
+  if [[ ${VM_GL:-false} == true ]]; then
+    start_gl_display || return 1
+    display_args=(-device virtio-vga-gl -display "sdl,gl=on")
+    display_env=(DISPLAY="$GL_DISPLAY" SDL_VIDEODRIVER=x11 LIBGL_ALWAYS_SOFTWARE=1)
+  fi
 
   # UEFI needs the OVMF firmware pair; BIOS boots QEMU's built-in SeaBIOS with
   # no pflash at all.
@@ -291,15 +324,14 @@ start_vm() {
     )
   fi
 
-  qemu-system-x86_64 \
+  env "${display_env[@]}" qemu-system-x86_64 \
     -cpu host -enable-kvm -machine q35,accel=kvm \
     -smp "$(nproc)" \
     -m "$MEMORY" \
     "${firmware_args[@]}" \
     -drive "file=$disk,format=qcow2,if=none,id=drive0${DISK_CACHE:+,cache=$DISK_CACHE}${COLLIE_DISK_DRIVE_OPTS:+,$COLLIE_DISK_DRIVE_OPTS}" \
     -device virtio-blk-pci,drive=drive0,bootindex=1 \
-    -device virtio-vga \
-    -display none \
+    "${display_args[@]}" \
     -usb -device usb-tablet \
     -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:$SSH_PORT-:22$NETDEV_EXTRA" \
     -device "virtio-net-pci,netdev=net0$NIC_EXTRA" \
@@ -352,10 +384,19 @@ ocr_screen_once() {
   tesseract "$prepped" - --psm 6 2>/dev/null || true
 }
 
-wait_for_screen() {
-  local text="$1" timeout="$2" waited=0 slug
+# OCR reads the console font's w as a u and its o as an a ("Passuord",
+# "laok right").
+ocr_pattern() {
+  local pattern=${1//[wW]/[wu]}
 
-  until ocr_screen | grep -qi "$text"; do
+  printf '%s' "${pattern//[oO]/[oa]}"
+}
+
+wait_for_screen() {
+  local text="$1" timeout="$2" waited=0 slug pattern
+
+  pattern=$(ocr_pattern "$text")
+  until ocr_screen | grep -qi "$pattern"; do
     if ! vm_running; then
       echo "VM exited while waiting for screen: $text" >&2
       return 1
@@ -367,6 +408,7 @@ wait_for_screen() {
       slug=${slug//[^a-z0-9-]/}
       capture_console "failure-waiting-for-$slug"
       echo "Timed out after ${timeout}s waiting for screen: $text" >&2
+      ocr_screen | sed '/^[[:space:]]*$/d; s/^/    | /' >&2
       return 1
     fi
 
@@ -596,6 +638,7 @@ ssh_live_root() {
 # finds no datasource and leaves cloud-init off for the boot; the DMI serial
 # ds=nocloud tells it NoCloud is there, and NoCloud then finds the drive.
 # Nothing in the ISO or the install reads the serial.
+NET_SOURCE_PORT=8099
 LIVE_CIDATA_SMBIOS=(-smbios "type=1,serial=ds=nocloud")
 wait_for_live_root_ssh() {
   local timeout="$1" started=$SECONDS
@@ -890,11 +933,11 @@ detect_packages() {
   local name
   name=$(basename "$ISO")
   name=${name/-devssh/}
-  RUNTIME_PACKAGE=omarchy-dev
-  SETTINGS_PACKAGE=omarchy-settings-dev
+  RUNTIME_PACKAGE=collie-desktop-dev
+  SETTINGS_PACKAGE=collie-settings-dev
   if [[ $name != *edge* && $name != *dev* && $name != *local* && $name != *pr* ]]; then
-    RUNTIME_PACKAGE=omarchy
-    SETTINGS_PACKAGE=omarchy-settings
+    RUNTIME_PACKAGE=collie-desktop
+    SETTINGS_PACKAGE=collie-settings
   fi
 }
 
@@ -902,6 +945,26 @@ detect_packages() {
 # the installer runs, the installed disk's Limine once the install is over.
 installed_system_started() {
   grep -aq 'starting Boot.*"Limine"' "$1" 2>/dev/null
+}
+
+# Save what the live system knows about a failed install, and print the screen
+# and the end of the log: the run's artifacts are not always at hand.
+save_install_failure() {
+  echo "--- screen" >&2
+  ocr_screen | sed '/^[[:space:]]*$/d' >&2
+  # The unattended path does not authorize root SSH on the live ISO, so
+  # without this the log copies below come back empty. The installer has
+  # exited to a shell on tty1; tty3 is free for the console login.
+  ssh_live_root true 2>/dev/null || bootstrap_live_root_ssh 2>/dev/null || true
+  ssh_live_root "cat /var/log/collie-install.log" >"$RUN_DIR/collie-install.log" 2>/dev/null || true
+  ssh_live_root "cat /run/collie-install/state.json" >"$RUN_DIR/state.json" 2>/dev/null || true
+  # What the kernel saw: an I/O error in the installer is only explainable
+  # with the block and filesystem messages behind it.
+  ssh_live_root "dmesg" >"$RUN_DIR/dmesg.txt" 2>/dev/null || true
+  ssh_live_root "journalctl -b --no-pager -o short-precise | tail -n 400" >"$RUN_DIR/journal-tail.txt" 2>/dev/null || true
+  ssh_live_root "lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS; df -h /mnt /mnt/boot 2>/dev/null; btrfs device stats /mnt 2>/dev/null" >"$RUN_DIR/target-state.txt" 2>/dev/null || true
+  echo "--- end of collie-install.log" >&2
+  tail -n 40 "$RUN_DIR/collie-install.log" >&2 || true
 }
 
 # Wait out an unattended cidata install to its reboot into the installed
@@ -931,6 +994,7 @@ wait_for_unattended_install() {
     if ((waited >= INSTALL_TIMEOUT)); then
       capture_console "failure-$prefix-timeout"
       echo "Timed out after ${INSTALL_TIMEOUT}s waiting for install" >&2
+      save_install_failure
       return 1
     fi
 
@@ -952,17 +1016,7 @@ wait_for_unattended_install() {
 
     if grep -qi "installation stopped" <<<"$text"; then
       capture_console "failure-$prefix-stopped"
-      # The unattended path does not authorize root SSH on the live ISO, so
-      # without this the log copies below come back empty. The installer has
-      # exited to a shell on tty1; tty3 is free for the console login.
-      ssh_live_root true 2>/dev/null || bootstrap_live_root_ssh 2>/dev/null || true
-      ssh_live_root "cat /var/log/collie-install.log" >"$RUN_DIR/collie-install.log" 2>/dev/null || true
-      ssh_live_root "cat /run/collie-install/state.json" >"$RUN_DIR/state.json" 2>/dev/null || true
-      # What the kernel saw: an I/O error in the installer is only explainable
-      # with the block and filesystem messages behind it.
-      ssh_live_root "dmesg" >"$RUN_DIR/dmesg.txt" 2>/dev/null || true
-      ssh_live_root "journalctl -b --no-pager -o short-precise | tail -n 400" >"$RUN_DIR/journal-tail.txt" 2>/dev/null || true
-      ssh_live_root "lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS; df -h /mnt /mnt/boot 2>/dev/null; btrfs device stats /mnt 2>/dev/null" >"$RUN_DIR/target-state.txt" 2>/dev/null || true
+      save_install_failure
       echo "Install failed — artifacts saved to $RUN_DIR" >&2
       return 1
     fi
@@ -1029,6 +1083,15 @@ check_first_boot_update_units() {
 install_phase() {
   log "Installing $(basename "$ISO") unattended via cidata (headless)"
 
+  # A net-install ISO: serve the files it downloads (collie-iso-make's
+  # release/net) and have the live system ask here for them.
+  local net_source_args=() net_source_pid=""
+  if [[ -n ${COLLIE_INTEGRATION_NET_FILES:-} ]]; then
+    python3 "$ROOT/test/net-serve.py" "$COLLIE_INTEGRATION_NET_FILES" "$NET_SOURCE_PORT" &
+    net_source_pid=$!
+    net_source_args=(-smbios "type=11,value=io.systemd.credential:collie.net-source=http://10.0.2.2:$NET_SOURCE_PORT")
+  fi
+
   [[ -f $SSH_KEY ]] || ssh-keygen -t ed25519 -N "" -q -C "collie-integration" -f "$SSH_KEY"
   detect_packages
   build_cidata
@@ -1051,9 +1114,11 @@ install_phase() {
     -drive "file=$ISO,media=cdrom,if=none,format=raw,id=cdrom0${COLLIE_ISO_THROTTLE_BPS:+,throttling.bps-read=$COLLIE_ISO_THROTTLE_BPS}" \
     -device ide-cd,drive=cdrom0,bootindex=2 \
     -drive "file=$CIDATA_IMG,format=raw,if=none,id=cidata" \
-    -device usb-storage,drive=cidata
+    -device usb-storage,drive=cidata \
+    "${net_source_args[@]}"
 
   wait_for_unattended_install install "$RUN_DIR/install-serial.log" || return 1
+  [[ -z $net_source_pid ]] || kill "$net_source_pid" 2>/dev/null || true
 
   # Keep the installer's own clock, its log and the first boot's numbers next
   # to the base image while the system is reachable, so CI can report them

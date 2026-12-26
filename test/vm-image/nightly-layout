@@ -53,9 +53,9 @@ fi
 # list is empty and the release metadata goes out null rather than lying.
 collie="" kernel=""
 if [[ -s $packages ]]; then
-  collie=$(awk '$1 == "omarchy" || $1 == "omarchy-dev" { print $2; exit }' "$packages")
+  collie=$(awk '$1 == "collie-desktop" || $1 == "collie-desktop-dev" { print $2; exit }' "$packages")
   kernel=$(tail -n 1 "$packages")
-  [[ -n $collie ]] || fail "$packages names no omarchy runtime package"
+  [[ -n $collie ]] || fail "$packages names no collie-desktop runtime package"
   [[ $kernel =~ ^[0-9]+\.[0-9] ]] || fail "$packages does not end with a kernel release"
 fi
 # An edge package's version carries the commit it was built from.
