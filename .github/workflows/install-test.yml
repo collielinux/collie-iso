@@ -72,7 +72,7 @@ jobs:
       - name: Fetch Collie's source and recipes
         if: (inputs.channel || 'edge') == 'edge'
         env:
-          BRANCH: ${{ github.head_ref }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
           fetch() { # repository, directory
             local url=https://github.com/collielinux/$1 ref=()
