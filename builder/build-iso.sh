@@ -5,7 +5,11 @@ set -e
 COLLIE_ISO_REF="${COLLIE_ISO_REF:-main}"
 COLLIE_MIRROR="${COLLIE_MIRROR:-stable}"
 COLLIE_ARCH="${COLLIE_ARCH:-x86_64}"
-COLLIE_KERNEL="${COLLIE_KERNEL:-linux-omarchy}"
+if [[ $COLLIE_ARCH == aarch64 ]]; then
+  COLLIE_KERNEL="${COLLIE_KERNEL:-linux-omarchy}"
+else
+  COLLIE_KERNEL="${COLLIE_KERNEL:-linux-collie}"
+fi
 # profiledef.sh reads both in the mkarchiso environment.
 export COLLIE_ARCH COLLIE_KERNEL
 
@@ -386,7 +390,7 @@ fi
 live_packages_file="$build_cache_dir/packages.$COLLIE_ARCH"
 printf '%s\n' "${arch_packages[@]}" >> "$live_packages_file"
 
-# The live ISO boots linux-omarchy, or linux-t2 on a Mac, so stock linux is a
+# The live ISO boots linux-collie, or linux-t2 on a Mac, so stock linux is a
 # kernel nobody boots: ~147MB of ISO, plus its own archiso initramfs.
 #
 # It cannot just be deleted — releng's broadcom-wl hard-depends on it, and it is
@@ -395,7 +399,7 @@ printf '%s\n' "${arch_packages[@]}" >> "$live_packages_file"
 # kernel we boot, so it has done nothing since we started booting T2 anyway. The
 # install is entirely offline and the live environment needs no Wi-Fi driver.
 #
-# Anchored so linux-omarchy, linux-t2 and linux-firmware are untouched.
+# Anchored so linux-collie, linux-t2 and linux-firmware are untouched.
 sed -i -E '/^(linux|broadcom-wl)$/d' "$live_packages_file"
 
 # A net-install ISO is a download, so it leaves out what releng carries for

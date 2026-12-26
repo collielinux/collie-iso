@@ -1,0 +1,8 @@
+# mkinitcpio preset for the live linux-collie kernel.
+
+PRESETS=('archiso')
+
+ALL_kver='/boot/vmlinuz-linux-collie'
+archiso_config='/etc/mkinitcpio.conf.d/archiso.conf'
+
+archiso_image='/boot/initramfs-linux-collie.img'

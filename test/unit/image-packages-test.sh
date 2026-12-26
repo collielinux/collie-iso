@@ -45,7 +45,7 @@ for pkg in alsa-firmware sof-firmware tailscale; do
     fail=1
   fi
 done
-for pkg in amd-ucode intel-ucode linux-omarchy linux-omarchy-headers base linux-firmware hyprland collie-desktop; do
+for pkg in amd-ucode intel-ucode linux-collie linux-collie-headers base linux-firmware hyprland collie-desktop; do
   has "$pkg" || { echo "the image lacks $pkg, which every install gets"; fail=1; }
 done
 (( fail == 0 )) || exit 1

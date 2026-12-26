@@ -70,7 +70,7 @@ class PlatformKernelTest(unittest.TestCase):
         configurator = (ROOT / "configs/airootfs/root/configurator").read_text()
         probe = re.search(r"^detect_kernel\(\) \{\n.*?^\}", configurator, re.M | re.S)
         self.assertIsNotNone(probe)
-        for arch, kernel, expected in [("aarch64", KERNEL, KERNEL), ("x86_64", "", "linux-omarchy")]:
+        for arch, kernel, expected in [("aarch64", KERNEL, KERNEL), ("x86_64", "", "linux-collie")]:
             with self.subTest(arch=arch):
                 result = subprocess.run(
                     ["bash", "-c", f"lspci() {{ :; }}\niso_arch={arch}\niso_kernel={kernel}\n"
@@ -85,7 +85,7 @@ class PlatformKernelTest(unittest.TestCase):
 
     def test_no_platform_kernel_keeps_x86_default(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertEqual(context._default_kernel(Path(tmp), platform_kernel=""), "linux-omarchy")
+            self.assertEqual(context._default_kernel(Path(tmp), platform_kernel=""), "linux-collie")
 
     def test_kernel_file(self):
         with tempfile.TemporaryDirectory() as tmp:

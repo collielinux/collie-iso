@@ -34,11 +34,12 @@ image_packages=(base mkinitcpio)
 
 fail=0
 for arch in x86_64 aarch64; do
-  COLLIE_ARCH=$arch COLLIE_KERNEL=linux-omarchy
+  COLLIE_ARCH=$arch COLLIE_KERNEL=linux-collie
+  [[ $arch != aarch64 ]] || COLLIE_KERNEL=linux-omarchy
   count=$(resolve_expected_packages)
   asked=$(<"$work/targets")
-  if [[ $asked != linux-omarchy ]]; then
-    echo "$arch: the count resolves '$asked', not the kernel the install gets (linux-omarchy)"
+  if [[ $asked != "$COLLIE_KERNEL" ]]; then
+    echo "$arch: the count resolves '$asked', not the kernel the install gets ($COLLIE_KERNEL)"
     fail=1
   fi
   # Two image packages, the kernel, one microcode package.

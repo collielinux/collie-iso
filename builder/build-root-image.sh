@@ -273,8 +273,8 @@ image_kver=$(ls -1 "$root/usr/lib/modules/" | grep -E '^[0-9]+\.' | head -1)
 if [[ -z $image_kver ]]; then
   echo "WARNING: no kernel version found under /usr/lib/modules/; skipping the UKI pre-build"
 else
-  # The kernel package this image carries: linux-omarchy since upstream made it
-  # the default, stock linux before. The installer names the UKI
+  # The kernel package this image carries: linux-collie on
+  # x86_64, linux-omarchy on aarch64. The installer names the UKI
   # and its Limine entry after it.
   image_kernel=$(<"$root/usr/lib/modules/${image_kver}/pkgbase")
   echo "$image_kernel" >"$root/var/lib/collie-iso/prebuilt-uki.kernel"

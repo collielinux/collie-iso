@@ -28,11 +28,11 @@ class KernelSelectionTest(unittest.TestCase):
         probe = re.search(r"^detect_kernel\(\) \{\n.*?^\}", configurator, re.M | re.S)
         self.assertIsNotNone(probe)
         cases = [
-            ("00:02.0 VGA compatible controller [0300]: Intel [8086:b080]", "linux-omarchy"),
-            ("00:01.0 Ethernet controller [0200]: Apple [106b:2001]", "linux-omarchy"),
+            ("00:02.0 VGA compatible controller [0300]: Intel [8086:b080]", "linux-collie"),
+            ("00:01.0 Ethernet controller [0200]: Apple [106b:2001]", "linux-collie"),
             ("04:00.0 Mass storage controller [0180]: Apple [106b:1801]", "linux-t2"),
             ("04:00.0 Mass storage controller [0180]: Apple [106b:1802]", "linux-t2"),
-            ("", "linux-omarchy"),
+            ("", "linux-collie"),
         ]
         for devices, expected in cases:
             with self.subTest(devices=devices):
@@ -46,8 +46,8 @@ class KernelSelectionTest(unittest.TestCase):
 
     def test_unattended_kernel_default_uses_pci_hardware(self):
         for vendor, device, expected in [
-            ("0x8086", "0xb080", "linux-omarchy"),
-            ("0x106b", "0x2001", "linux-omarchy"),
+            ("0x8086", "0xb080", "linux-collie"),
+            ("0x106b", "0x2001", "linux-collie"),
             ("0x106b", "0x1801", "linux-t2"),
             ("0x106b", "0x1802", "linux-t2"),
         ]:
@@ -59,17 +59,17 @@ class KernelSelectionTest(unittest.TestCase):
                 (slot / "device").write_text(device + "\n")
                 self.assertEqual(context._default_kernel(pci), expected)
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertEqual(context._default_kernel(Path(tmp)), "linux-omarchy")
+            self.assertEqual(context._default_kernel(Path(tmp)), "linux-collie")
 
     def test_context_passes_effective_kernels_to_archinstall(self):
         for config, default, expected in [
-            ({}, "linux-omarchy", ["linux-omarchy"]),
-            ({"kernels": []}, "linux-omarchy", ["linux-omarchy"]),
+            ({}, "linux-collie", ["linux-collie"]),
+            ({"kernels": []}, "linux-collie", ["linux-collie"]),
             ({"kernels": None}, "linux-t2", ["linux-t2"]),
             ({}, "linux-t2", ["linux-t2"]),
-            ({"kernels": ["linux-lts"]}, "linux-omarchy", ["linux-lts"]),
-            ({"kernels": ["linux-omarchy", "linux-lts"]}, "linux-t2", ["linux-omarchy", "linux-lts"]),
-            ({"collie_install": {"storage": {"kernel": "linux-t2"}}}, "linux-omarchy", ["linux-t2"]),
+            ({"kernels": ["linux-lts"]}, "linux-collie", ["linux-lts"]),
+            ({"kernels": ["linux-collie", "linux-lts"]}, "linux-t2", ["linux-collie", "linux-lts"]),
+            ({"collie_install": {"storage": {"kernel": "linux-t2"}}}, "linux-collie", ["linux-t2"]),
         ]:
             with self.subTest(config=config, default=default), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
@@ -94,8 +94,8 @@ class KernelSelectionTest(unittest.TestCase):
         # kernel's, so only a kernel the image lacks (linux-t2) costs a pacman
         # run, straight after the base delta; and a failure there must still
         # restore the pacman hooks and release the package cache.
-        in_image = {"linux-omarchy-headers"}
-        for kernels in (["linux-omarchy"], ["linux-t2"], ["linux-omarchy", "linux-lts"]):
+        in_image = {"linux-collie-headers"}
+        for kernels in (["linux-collie"], ["linux-t2"], ["linux-collie", "linux-lts"]):
             for fail_headers in (False, True):
                 with self.subTest(kernels=kernels, fail_headers=fail_headers), ExitStack() as stack:
                     events = []
@@ -154,7 +154,7 @@ class KernelSelectionTest(unittest.TestCase):
                     unmount.assert_called_once_with(ctx)
 
     def test_validation_rejects_missing_or_mismatched_headers(self):
-        for kernel in ("linux-omarchy", "linux-t2"):
+        for kernel in ("linux-collie", "linux-t2"):
             with self.subTest(kernel=kernel), tempfile.TemporaryDirectory() as tmp:
                 target = Path(tmp)
                 ctx = types.SimpleNamespace(target=target)
@@ -200,9 +200,9 @@ class KernelSelectionTest(unittest.TestCase):
 
     def test_boot_validation_uses_default_or_explicit_kernel(self):
         for storage, configuration, expected in [
-            ({}, {}, "linux-omarchy"),
+            ({}, {}, "linux-collie"),
             ({}, {"kernels": ["linux-t2"]}, "linux-t2"),
-            ({"kernel": "linux-t2"}, {"kernels": ["linux-omarchy"]}, "linux-t2"),
+            ({"kernel": "linux-t2"}, {"kernels": ["linux-collie"]}, "linux-t2"),
             ({}, {"kernels": ["linux-lts"]}, "linux-lts"),
         ]:
             # The fixtures are x86_64 ones; the Limine binary checked follows the host.
@@ -247,7 +247,7 @@ class KernelSelectionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
             files = {
-                "usr/lib/modules/7.2-collie/pkgbase": "linux-omarchy\n",
+                "usr/lib/modules/7.2-collie/pkgbase": "linux-collie\n",
                 "usr/lib/modules/7.2-collie/build/include/config/kernel.release": "7.2-collie\n",
                 "usr/lib/modules/7.2-t2/pkgbase": "linux-t2\n",
                 "usr/lib/modules/7.2-t2/build/include/config/kernel.release": "7.2-t2\n",
@@ -256,7 +256,7 @@ class KernelSelectionTest(unittest.TestCase):
                 "etc/default/limine": "CUSTOM_UKI_NAME=collie\n",
                 "boot/EFI/limine/limine_x64.efi": "bootloader",
                 "boot/EFI/BOOT/BOOTX64.EFI": "bootloader",
-                "boot/EFI/Linux/collie_linux-omarchy.efi": "UKI",
+                "boot/EFI/Linux/collie_linux-collie.efi": "UKI",
             }
             for name, content in files.items():
                 path = target / name

@@ -839,7 +839,7 @@ EOF
             "efi_binary": "limine_x64.efi",
             "enable_fallback": true
         },
-        "storage": { "kernel": "linux-omarchy" }
+        "storage": { "kernel": "linux-collie" }
     },
     "disk_config": {
         "config_type": "default_layout",
@@ -884,7 +884,7 @@ EOF
         ]$encryption_config
     },
     "hostname": "$GUEST_HOSTNAME",
-    "kernels": [ "linux-omarchy" ],
+    "kernels": [ "linux-collie" ],
     "network_config": { "type": "iso" },
     "ntp": true,
     "parallel_downloads": 8,

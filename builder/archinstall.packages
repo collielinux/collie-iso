@@ -5,8 +5,8 @@ base-devel
 efibootmgr
 intel-ucode
 linux-firmware
-linux-omarchy
-linux-omarchy-headers
+linux-collie
+linux-collie-headers
 limine
 omarchy-keyring
 openssh

@@ -240,7 +240,7 @@ def _default_kernel(pci_devices: Path = Path("/sys/bus/pci/devices"), platform_k
             continue
         if vendor == "0x106b" and device_id in {"0x1801", "0x1802"}:
             return "linux-t2"
-    return "linux-omarchy"
+    return "linux-collie"
 
 
 def _default_collie_install(user_configuration: dict) -> dict[str, Any]:

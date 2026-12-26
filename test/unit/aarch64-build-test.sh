@@ -106,7 +106,8 @@ for cfg in grub.cfg loopback.cfg; do
   for platform in x86_64 aarch64; do
     cp "$src" "$fixture/$platform-$cfg"
     configure_grub_platform "$fixture/$platform-$cfg" "$platform"
-    sed -i -e 's|%KERNEL%|linux-omarchy|g' -e 's|%BOOT_SPLASH_KERNEL_OPTIONS%|quiet splash |g' -e 's|%KERNEL_OPTIONS%|console=tty0|g' \
+    if [[ $platform == aarch64 ]]; then kernel=linux-omarchy; else kernel=linux-collie; fi
+    sed -i -e "s|%KERNEL%|$kernel|g" -e 's|%BOOT_SPLASH_KERNEL_OPTIONS%|quiet splash |g' -e 's|%KERNEL_OPTIONS%|console=tty0|g' \
       -e 's|%INSTALL_DIR%|arch|g' -e "s|%ARCH%|$platform|g" -e 's|%ARCHISO_UUID%|x|g' "$fixture/$platform-$cfg"
     if command -v grub-script-check >/dev/null; then
       grub-script-check "$fixture/$platform-$cfg" || fail "$cfg ($platform) is not valid GRUB script"
@@ -132,7 +133,7 @@ for cfg in grub.cfg loopback.cfg; do
         || fail "an x86_64 $cfg entry boots the live kernel without live_initrd"
       # Each kernel loads its own initramfs. live_initrd is plain enough for
       # bash to run, with initrd printing the path GRUB would load.
-      for kernel in linux-omarchy linux-t2; do
+      for kernel in linux-collie linux-t2; do
         # shellcheck disable=SC2034,SC2329 # used by the live_initrd under test
         chosen=$(initrd() { echo "$1"; }; eval "$(sed -n '/^function live_initrd {$/,/^}$/p' "$fixture/$platform-$cfg")"; live_kernel=$kernel; live_initrd)
         [[ $chosen == "/arch/boot/x86_64/initramfs-$kernel.img" ]] || fail "the x86_64 $cfg loads '$chosen' for $kernel"
@@ -160,8 +161,8 @@ grep -Fq 'smbios --type 4 --get-string 7 --set cpu_maker' "$grub" || fail "GRUB 
 
 # --- manifest filter -----------------------------------------------------------
 source "$ROOT/builder/aarch64-package-filter.sh"
-result=$(filter_aarch64_packages linux-omarchy linux linux-headers linux-omarchy linux-omarchy-headers amd-ucode broadcom-wl-dkms tzupdate lib32-nvidia-utils dell-xps13-sidecar-amps linux-firmware-cirrus-dx13260 apple-bcm-firmware-fetcher superwhisper-bin mise-bin nvim vi obs-studio yay-debug hyprland collie-desktop-dev 2>/dev/null | tr '\n' ' ')
-[[ $result == "linux-omarchy linux-omarchy-headers linux-omarchy linux-omarchy-headers tzupdate superwhisper-bin mise-bin neovim ex-vi-compat hyprland collie-desktop-dev " ]] || fail "manifest filter produced: $result"
+result=$(filter_aarch64_packages linux-omarchy linux linux-headers linux-collie linux-collie-headers linux-collie-nvidia-open amd-ucode broadcom-wl-dkms tzupdate lib32-nvidia-utils dell-xps13-sidecar-amps linux-firmware-cirrus-dx13260 apple-bcm-firmware-fetcher superwhisper-bin mise-bin nvim vi obs-studio yay-debug hyprland collie-desktop-dev 2>/dev/null | tr '\n' ' ')
+[[ $result == "linux-omarchy linux-omarchy-headers linux-omarchy linux-omarchy-headers linux-omarchy-nvidia-open tzupdate superwhisper-bin mise-bin neovim ex-vi-compat hyprland collie-desktop-dev " ]] || fail "manifest filter produced: $result"
 # The N1x list names linux-omarchy, and keeps the name.
 result=$(filter_aarch64_packages linux-omarchy linux-omarchy linux-omarchy-headers 2>/dev/null | paste -sd' ')
 [[ $result == "linux-omarchy linux-omarchy-headers" ]] || fail "linux-omarchy lost its name on its own image: $result"
