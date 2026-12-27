@@ -1,8 +1,9 @@
 name: VM ISO
 
 # Builds the small ISO for trying Collie in a virtual machine
-# (collie-iso-make --vm) on both architectures, and installs the x86_64 one.
-# GitHub's ARM runners have no KVM, so the aarch64 one is only built.
+# (collie-iso-make --vm) on both architectures, and installs them. GitHub's ARM
+# runners have no KVM, so QEMU imitates the processor there and only a run by
+# hand installs the aarch64 one.
 # Download it from the run's artifacts.
 
 on:
@@ -45,7 +46,7 @@ jobs:
 
       - name: Fetch Collie's source and recipes
         env:
-          BRANCH: ${{ github.head_ref }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
           fetch() { # repository, directory
             local url=https://github.com/collielinux/$1 ref=()
@@ -119,3 +120,42 @@ jobs:
               qemu-system-x86_64 --version | head -1
               ./test/integration release/*.iso boot --no-preview --memory 8192 --timeout 1800
             '
+
+  install-aarch64:
+    name: "aarch64: install the VM ISO"
+    needs: build
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: collie-vm-aarch64
+          path: release
+
+      # 4 GB is what a Mac with 8 GB can spare for a virtual machine.
+      - name: Install unattended, then boot it
+        run: EMULATE=1 SMP=4 MEM=4G TIMEOUT=16000 ./test/arm64-container ./test/arm64-install release/*.iso test-runs/vm
+
+      - name: Hand the results to the runner's user
+        if: always()
+        run: |
+          mkdir -p test-runs
+          sudo chown -R "$(id -u):$(id -g)" test-runs
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: collie-vm-aarch64-test
+          path: |
+            test-runs/vm/checks
+            test-runs/vm/serial.log
+            test-runs/vm/shots/*.png
+            test-runs/vm/collie-install.log
+          if-no-files-found: ignore
+          retention-days: 14
